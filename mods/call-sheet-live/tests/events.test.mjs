@@ -20,6 +20,15 @@ test("SubagentStop carries the child's message summary", () => {
   assert.equal(parent.say, "result from reviewer-abcd1234");
 });
 
+test("untyped subagent events are internal helpers, not seats", () => {
+  // Real SubagentStop payload shape from a live parallel run: id and message, empty agent_type.
+  const helperStop = { agent_id: "ac6cbc21121a27ebc", agent_type: "", last_assistant_message: "Wait for the four line counts" };
+  assert.deepEqual(buildLines("SubagentStop", helperStop, NOW), []);
+  assert.deepEqual(buildLines("SubagentStop", { agent_id: "a1" }, NOW), []);
+  assert.deepEqual(buildLines("SubagentStart", { agent_id: "a1", agent_type: " " }, NOW), []);
+  assert.equal(buildLines("SubagentStop", { agent_id: "a1", agent_type: "Explore" }, NOW).length, 2);
+});
+
 test("PostToolUse attributes steps to the subagent seat or main, never logs commands", () => {
   const [a] = buildLines("PostToolUse", { tool_name: "Bash", tool_input: { command: "echo SECRET" } }, NOW);
   assert.equal(a.agent, "main");

@@ -28,17 +28,21 @@ export function buildLines(event, payload, now = new Date()) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
   const ts = now.toISOString();
   let out;
+  // Claude Code also fires SubagentStop for internal helper agents (observed live: three
+  // extra stops with no start and an empty agent_type in a four-agent parallel run).
+  // They are not crew seats, so an untyped subagent event yields no lines.
+  if ((event === "SubagentStart" || event === "SubagentStop") && !clean(payload.agent_type, 48)) return [];
   if (event === "SubagentStart") {
     const seat = seatOf(payload);
     out = [
       line(MAIN, "handoff", "HANDOFF", "running", `handoff to ${seat}`, seat),
-      line(seat, clean(payload.agent_type, 48) || "subagent", "SUBAGENT", "running", "started"),
+      line(seat, clean(payload.agent_type, 48), "SUBAGENT", "running", "started"),
     ];
   } else if (event === "SubagentStop") {
     const seat = seatOf(payload);
     const summary = clean(payload.last_assistant_message, 280) || "finished";
     out = [
-      line(seat, clean(payload.agent_type, 48) || "subagent", "SUBAGENT", "done", summary),
+      line(seat, clean(payload.agent_type, 48), "SUBAGENT", "done", summary),
       line(MAIN, "handoff", "HANDOFF", "running", `result from ${seat}`),
     ];
   } else if (event === "PostToolUse") {
