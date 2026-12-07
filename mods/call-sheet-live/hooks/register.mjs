@@ -1,16 +1,16 @@
 // Live coordination deck above the prompt. Reads crew-run.jsonl; never writes it.
 import { atom, read, update } from "claude-code";
-import { createDeck, deckRows, poll } from "./lib/deck.mjs";
+import { createDeck, deckRows, deckRunFile, poll } from "./lib/deck.mjs";
 
 const rows = atom({ plugin: "call-sheet-live", key: "rows" }, []);
 
 // `runFile` is the same plugin option the hooks write to (see hooks/lib/runfile.mjs).
 export const register = (on, options) => {
-  const RUN_FILE = options?.runFile || "crew-run.jsonl";
   const deck = createDeck();
   const cursor = { offset: 0 };
 
   on("session.start", ($, e, next) => {
+    const RUN_FILE = deckRunFile(options, e.cwd);
     $.clock.every(1000, async () => {
       let shown = [];
       try {

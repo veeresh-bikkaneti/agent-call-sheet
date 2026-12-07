@@ -76,6 +76,15 @@ export async function poll(deck, cursor, size, read) {
   cursor.offset += skipped ? length : used;
 }
 
+// The file the deck watches: the runFile option, else crew-run.jsonl in the folder the session
+// started in. The hooks resolve against CLAUDE_PROJECT_DIR, which stays put when a Bash `cd`
+// moves the session's working directory, so the deck must not follow the working directory.
+export function deckRunFile(options, launchCwd) {
+  if (options && typeof options.runFile === "string" && options.runFile) return options.runFile;
+  const base = typeof launchCwd === "string" ? launchCwd.replace(/[\\/]+$/, "") : "";
+  return base ? `${base}/crew-run.jsonl` : "crew-run.jsonl";
+}
+
 export function foldDeck(text) {
   const deck = createDeck();
   const s = String(text ?? "");
