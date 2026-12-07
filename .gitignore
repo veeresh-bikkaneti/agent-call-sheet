@@ -8,3 +8,6 @@ __pycache__/
 
 # Local render-check screenshots
 features/site/.screenshots/
+
+# Written by `claude plugin validate` / `claude plugin test` into each mod folder
+mods/*/tsconfig.json
