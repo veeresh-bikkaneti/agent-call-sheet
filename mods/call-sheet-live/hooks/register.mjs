@@ -1,19 +1,22 @@
 // Live coordination deck above the prompt. Reads crew-run.jsonl; never writes it.
 import { atom, read, update } from "claude-code";
-import { deckRows, foldDeck, tailOffset } from "./lib/deck.mjs";
+import { createDeck, deckRows, poll } from "./lib/deck.mjs";
 
 const RUN_FILE = "crew-run.jsonl";
 const rows = atom({ plugin: "call-sheet-live", key: "rows" }, []);
 
 export const register = (on) => {
+  const deck = createDeck();
+  const cursor = { offset: 0 };
+
   on("session.start", ($, e, next) => {
     $.clock.every(1000, async () => {
       let shown = [];
       try {
         const { size } = await $.fs.stat(RUN_FILE);
-        const text = await $.fs.read(RUN_FILE, { offset: tailOffset(size) });
-        const deck = foldDeck(text);
-        if (deck.seats.length || deck.steps) shown = deckRows(deck);
+        await poll(deck, cursor, size, (offset, length) => $.fs.read(RUN_FILE, { offset, length }));
+        const v = deck.view();
+        if (v.seats.length || v.steps) shown = deckRows(v);
       } catch {
         // no run file yet, or unreadable: show nothing
       }
