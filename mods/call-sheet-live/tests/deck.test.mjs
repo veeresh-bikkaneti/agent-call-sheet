@@ -67,3 +67,36 @@ test("growth is read incrementally across partial lines; truncation resets", asy
   assert.equal(deck.view().steps, 0);
   assert.equal(cursor.offset, 0);
 });
+
+test("a run file replaced by a larger one is refolded from the start", async () => {
+  const L = (agent, ts) => JSON.stringify({ agent, task: "t", phase: "SUBAGENT", status: "running", artifact: "-", say: "hi", ts }) + "\n";
+  let buf = Buffer.from(L("old-a", "2026-01-01T00:00:00.000Z") + L("old-b", "2026-01-01T00:00:01.000Z"));
+  const read = async (o, n) => buf.subarray(o, o + n).toString("utf8");
+  const deck = createDeck();
+  const cursor = { offset: 0 };
+  await poll(deck, cursor, buf.length, read);
+  assert.deepEqual(deck.view().seats.map((s) => s.seat), ["old-a", "old-b"]);
+  const oldSize = buf.length;
+  buf = Buffer.from(L("new-a", "2026-02-02T00:00:00.000Z") + L("new-b", "2026-02-02T00:00:01.000Z") + L("new-c", "2026-02-02T00:00:02.000Z"));
+  assert.ok(buf.length >= oldSize);
+  await poll(deck, cursor, buf.length, read);
+  assert.deepEqual(deck.view().seats.map((s) => s.seat), ["new-a", "new-b", "new-c"]);
+  assert.equal(deck.view().skipped, 0);
+  assert.equal(cursor.offset, buf.length);
+});
+
+test("appending to the same file keeps the fold (no spurious reset)", async () => {
+  const line = (i) => JSON.stringify({ agent: `s${i}`, task: "t", phase: "SUBAGENT", status: "running", artifact: "-", ts: "2026-01-01T00:00:00.000Z" }) + "\n";
+  let buf = Buffer.from(line(1));
+  const reads = [];
+  const read = async (o, n) => (reads.push([o, n]), buf.subarray(o, o + n).toString("utf8"));
+  const deck = createDeck();
+  const cursor = { offset: 0 };
+  await poll(deck, cursor, buf.length, read);
+  buf = Buffer.concat([buf, Buffer.from(line(2))]);
+  reads.length = 0;
+  await poll(deck, cursor, buf.length, read);
+  assert.deepEqual(deck.view().seats.map((s) => s.seat), ["s1", "s2"]);
+  assert.ok(reads.every(([o]) => o === 0 ? true : o === cursor.offset - Buffer.byteLength(line(2))));
+  assert.equal(reads.filter(([o]) => o !== 0).length, 1);
+});

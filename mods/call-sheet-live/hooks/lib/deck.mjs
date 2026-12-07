@@ -55,17 +55,25 @@ export function createDeck() {
   };
 }
 
-// Reads only what was appended since cursor.offset; a shrunken file starts over.
+// The first line carries a per-run timestamp, so a changed one means the file was replaced.
+const headOf = (text) => text.split("\n", 1)[0].slice(0, 200);
+
+// Reads only what was appended since cursor.offset; a shrunken or replaced file starts over.
 export async function poll(deck, cursor, size, read) {
-  if (size < cursor.offset) {
+  if (size < cursor.offset) cursor.offset = 0;
+  if (cursor.offset > 0 && headOf(await read(0, Math.min(size, 1024))) !== cursor.head) cursor.offset = 0;
+  if (cursor.offset === 0) {
     deck.reset();
-    cursor.offset = 0;
+    cursor.head = undefined;
   }
   if (size <= cursor.offset) return;
   const length = Math.min(size - cursor.offset, CHUNK);
-  const used = deck.consume(await read(cursor.offset, length));
+  const text = await read(cursor.offset, length);
+  const used = deck.consume(text);
   // A single line longer than one chunk can never complete: step past it.
-  cursor.offset += used === 0 && length === CHUNK ? length : used;
+  const skipped = used === 0 && length === CHUNK;
+  if (cursor.offset === 0 && (used > 0 || skipped)) cursor.head = headOf(text);
+  cursor.offset += skipped ? length : used;
 }
 
 export function foldDeck(text) {
