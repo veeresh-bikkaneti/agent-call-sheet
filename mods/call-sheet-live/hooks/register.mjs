@@ -2,10 +2,11 @@
 import { atom, read, update } from "claude-code";
 import { createDeck, deckRows, poll } from "./lib/deck.mjs";
 
-const RUN_FILE = "crew-run.jsonl";
 const rows = atom({ plugin: "call-sheet-live", key: "rows" }, []);
 
-export const register = (on) => {
+// `runFile` is the same plugin option the hooks write to (see hooks/lib/runfile.mjs).
+export const register = (on, options) => {
+  const RUN_FILE = options?.runFile || "crew-run.jsonl";
   const deck = createDeck();
   const cursor = { offset: 0 };
 
