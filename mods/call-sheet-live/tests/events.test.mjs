@@ -46,3 +46,10 @@ test("serialize emits exactly one JSON object per line, even with hostile text",
   assert.equal(rows.length, lines.length);
   for (const r of rows) assert.equal(typeof JSON.parse(r).agent, "string");
 });
+
+test("every line fills the board client's required fields with non-empty strings", () => {
+  const evs = [["SubagentStart", { agent_type: "r", agent_id: "1" }], ["SubagentStop", {}], ["PostToolUse", { tool_name: "Bash" }], ["Stop", {}]];
+  for (const [e, p] of evs)
+    for (const l of buildLines(e, p))
+      for (const f of ["agent", "task", "phase", "status", "artifact"]) assert.ok(typeof l[f] === "string" && l[f] !== "", `${e}.${f}`);
+});

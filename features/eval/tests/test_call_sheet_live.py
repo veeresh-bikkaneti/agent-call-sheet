@@ -38,6 +38,8 @@ def test_multi_subagent_run_is_board_valid():
         rows = lines(run)
         assert len(rows) == 8 * 2 + 2 + 1 + 1
         for r in rows:
+            # board.html drops a line whose required fields are empty strings
+            assert all(isinstance(r[f], str) and r[f] for f in ("agent", "task", "phase", "status", "artifact")), r
             stored, err = validate_event(dict(r))
             assert err is None, (err, r)
         state = fold_state(run, 300)
