@@ -55,5 +55,5 @@ jobs:
         run: |
           python3 features/eval/tests/test_live_debugger.py
           python3 features/eval/tests/test_bootstrap_paperclip.py
-          node --test mods/call-sheet-live/tests/events.test.mjs
+          node --test mods/call-sheet-live/tests/events.test.mjs mods/call-sheet-live/tests/deck.test.mjs
           python3 features/eval/tests/test_call_sheet_live.py

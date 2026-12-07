@@ -14,7 +14,7 @@ RESET = ROOT / "mods" / "call-sheet-live" / "hooks" / "reset.mjs"
 
 
 def hook(run, event, payload, raw=None):
-    env = dict(os.environ, CALL_SHEET_RUN_FILE=str(run))
+    env = dict(os.environ, CLAUDE_PLUGIN_OPTION_RUNFILE=str(run))
     data = raw if raw is not None else json.dumps(payload)
     return subprocess.run(["node", str(REC), event], input=data, text=True, env=env).returncode
 
@@ -62,7 +62,7 @@ def test_reset_archives_without_deleting():
     with tempfile.TemporaryDirectory() as d:
         run = Path(d) / "crew-run.jsonl"
         hook(run, "Stop", {})
-        env = dict(os.environ, CALL_SHEET_RUN_FILE=str(run))
+        env = dict(os.environ, CLAUDE_PLUGIN_OPTION_RUNFILE=str(run))
         subprocess.run(["node", str(RESET)], env=env, check=True, capture_output=True)
         assert not run.exists()
         arch = list((Path(d) / "crew-run-archive").glob("crew-run.*.jsonl"))
