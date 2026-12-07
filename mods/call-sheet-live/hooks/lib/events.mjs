@@ -1,0 +1,58 @@
+// Pure mapping from a hook payload to run-status lines (contract v3.3).
+// Subagent seats are status lines: handoff target in waiting_on, message in say.
+const MAIN = "main";
+
+const clean = (v, max) =>
+  typeof v === "string"
+    ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max)
+    : "";
+
+export function seatOf(p) {
+  const role = clean(p.agent_type, 48) || "subagent";
+  const id = clean(p.agent_id, 8);
+  return id ? `${role}-${id}` : role;
+}
+
+const line = (agent, task, phase, status, say, waiting_on = "") => ({
+  agent,
+  task: clean(task, 120),
+  phase,
+  status,
+  artifact: "",
+  say: clean(say, 280),
+  waiting_on,
+});
+
+export function buildLines(event, payload, now = new Date()) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
+  const ts = now.toISOString();
+  let out;
+  if (event === "SubagentStart") {
+    const seat = seatOf(payload);
+    out = [
+      line(MAIN, "handoff", "HANDOFF", "running", `handoff to ${seat}`, seat),
+      line(seat, clean(payload.agent_type, 48) || "subagent", "SUBAGENT", "running", "started"),
+    ];
+  } else if (event === "SubagentStop") {
+    const seat = seatOf(payload);
+    const summary = clean(payload.last_assistant_message, 280) || "finished";
+    out = [
+      line(seat, clean(payload.agent_type, 48) || "subagent", "SUBAGENT", "done", summary),
+      line(MAIN, "handoff", "HANDOFF", "running", `result from ${seat}`),
+    ];
+  } else if (event === "PostToolUse") {
+    const tool = clean(payload.tool_name, 60);
+    if (!tool) return [];
+    const input = payload.tool_input && typeof payload.tool_input === "object" ? payload.tool_input : {};
+    const target = clean(input.file_path ?? input.path ?? "", 160);
+    const agent = payload.agent_id ? seatOf(payload) : MAIN;
+    out = [line(agent, tool, "STEP", "running", target ? `${tool} ${target}` : tool)];
+  } else if (event === "Stop") {
+    out = [line(MAIN, "turn", "TURN", "done", "turn complete")];
+  } else {
+    return [];
+  }
+  return out.map((o) => ({ ...o, ts }));
+}
+
+export const serialize = (lines) => lines.map((l) => JSON.stringify(l) + "\n").join("");

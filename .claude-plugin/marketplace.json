@@ -1,0 +1,12 @@
+{
+  "name": "agent-call-sheet",
+  "owner": { "name": "veeresh-bikkaneti" },
+  "metadata": { "description": "Agent Call Sheet mods for Claude Code" },
+  "plugins": [
+    {
+      "name": "call-sheet-live",
+      "source": "./mods/call-sheet-live",
+      "description": "Records subagent activity to crew-run.jsonl for the live debugger board"
+    }
+  ]
+}
