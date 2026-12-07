@@ -13,12 +13,13 @@ export function seatOf(p) {
   return id ? `${role}-${id}` : role;
 }
 
-const line = (agent, task, phase, status, say, waiting_on = "") => ({
+// The board client drops a line whose required fields are empty, so artifact is never "".
+const line = (agent, task, phase, status, say, waiting_on = "", artifact = "-") => ({
   agent,
-  task: clean(task, 120),
+  task: clean(task, 120) || "-",
   phase,
   status,
-  artifact: "",
+  artifact,
   say: clean(say, 280),
   waiting_on,
 });
@@ -46,7 +47,7 @@ export function buildLines(event, payload, now = new Date()) {
     const input = payload.tool_input && typeof payload.tool_input === "object" ? payload.tool_input : {};
     const target = clean(input.file_path ?? input.path ?? "", 160);
     const agent = payload.agent_id ? seatOf(payload) : MAIN;
-    out = [line(agent, tool, "STEP", "running", target ? `${tool} ${target}` : tool)];
+    out = [line(agent, tool, "STEP", "running", target ? `${tool} ${target}` : tool, "", target || "-")];
   } else if (event === "Stop") {
     out = [line(MAIN, "turn", "TURN", "done", "turn complete")];
   } else {
