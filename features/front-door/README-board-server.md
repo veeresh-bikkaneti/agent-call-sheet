@@ -6,10 +6,10 @@ Live dashboard server for Agent Call Sheet crew runs. Serves `board.html` with r
 
 ```bash
 # With sample data (no crew running)
-python3 front-door/board_server.py --run-file front-door/sample-run.jsonl
+python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl
 
 # With a real crew run file
-python3 front-door/board_server.py --run-file crew-run.jsonl
+python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
 ```
 
 Then open `http://127.0.0.1:8765/` in your browser.
@@ -30,7 +30,7 @@ Then open `http://127.0.0.1:8765/` in your browser.
 **Disabled by default** (trusted network only). Enable Bearer token:
 
 ```bash
-BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 board_server.py --run-file crew-run.jsonl
+BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
 ```
 
 Then include header: `Authorization: Bearer mysecret` on all POST requests.

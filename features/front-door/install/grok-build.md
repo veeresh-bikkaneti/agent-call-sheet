@@ -2,7 +2,7 @@
 
 ## One-command setup (bootstrap)
 
-From the repo root, run: `python3 bootstrap.py --target grok-build` — that is the headline setup path. It stages the front door plus the Rigor core set (17 entries) (see Staging below); copy the staged folders into your project's `.grok/skills/`, or re-run with `--dest .grok/skills` from your project root to copy them straight there.
+From the repo root, run: `python3 features/paperclip-bridge/bootstrap.py --target grok-build` — that is the headline setup path. It stages the front door plus the Rigor core set (17 entries) (see Staging below); copy the staged folders into your project's `.grok/skills/`, or re-run with `--dest .grok/skills` from your project root to copy them straight there.
 
 Bootstrap staging is not itself a Grok Build install until the folders sit in `.grok/skills/` (or a `.claude` layout Grok Build reads); confirm discovery by name as the manual steps advise.
 
@@ -21,23 +21,23 @@ The manual steps below remain as a clearly labelled fallback if you cannot or do
 The **core starter set** — the suggested first install — is:
 
 1. This front door: the `crew-orchestrator` skill (`../crew-orchestrator/`) plus the starter prompt (`../starter-prompt.md`).
-2. The Rigor pack from `../../packs/`.
+2. The Rigor pack from `../../library/packs/`.
 
 Add other packs later, one at a time, when real work calls for them.
 
 ## Where the library lives
 
-- The full index is `../../MANIFEST.md`.
-- The packs live in `../../packs/`.
-- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../packs/<pack>/LINKS.md` — and respect each one's license.
+- The full index is `../../docs/MANIFEST.md`.
+- The packs live in `../../library/packs/`.
+- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../library/packs/<pack>/LINKS.md` — and respect each one's license.
 
 ## Manual fallback — steps
 
 1. Get the kit onto your machine (clone or download it, and unzip it if needed).
 2. In your project, create the skills directory if it does not exist: `.grok/skills/`
 3. Copy the whole `crew-orchestrator` folder (`../crew-orchestrator/`) into `.grok/skills/`. A skill is a **folder containing a `SKILL.md`** — copy the folder, not just the file.
-4. Copy each skill folder you want from the Rigor pack (`../../packs/`) into `.grok/skills/` the same way.
-5. For link-only entries, follow `../../packs/<pack>/LINKS.md` to the home repo, get the skill there, and copy its folder in the same way.
+4. Copy each skill folder you want from the Rigor pack (`../../library/packs/`) into `.grok/skills/` the same way.
+5. For link-only entries, follow `../../library/packs/<pack>/LINKS.md` to the home repo, get the skill there, and copy its folder in the same way.
 6. Alternative layout: Grok Build also reads the `.claude` layout. xAI's docs state it automatically reads Claude Code skills alongside `.grok/` (docs.x.ai/build/features/skills-plugins-marketplaces) — if you already have skills under a `.claude/skills/`-style layout, you do not need to duplicate them into `.grok/skills/` to try this.
 7. Paste the starter prompt (`../starter-prompt.md`) into your session once, or into the project's standing instructions, so the house rules are in force.
 8. Start Grok Build in the project and confirm it lists or invokes `crew-orchestrator` before you rely on it.

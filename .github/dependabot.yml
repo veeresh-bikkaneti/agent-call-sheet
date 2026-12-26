@@ -1,6 +1,6 @@
 # Dependabot configuration for The Agent Call Sheet.
 #
-# The included copies under packs/ are vendored third-party files,
+# The included copies under features/library/packs/ are vendored third-party files,
 # documented in MANIFEST.md as copied byte-identical and covered by
 # hash verification. AGENTS.md forbids editing included third-party
 # copies in place, so Dependabot version updates are disabled for the
@@ -22,19 +22,19 @@ version: 2
 updates:
   - package-ecosystem: "npm"
     directories:
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/cli"
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/gallery"
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/stack"
-      - "/packs/rigor/local-archify"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/cli"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/gallery"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/stack"
+      - "/features/library/packs/rigor/local-archify"
     schedule:  # required by the schema, even with a zero limit
       interval: "weekly"
     open-pull-requests-limit: 0
   - package-ecosystem: "pip"
     directories:
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/.claude/skills/ui-styling/scripts"
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/.claude/skills/ui-styling/scripts/tests"
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/cli/assets/skills/ui-styling/scripts"
-      - "/packs/design-video-3d/local-ui-ux-pro-max-skill/cli/assets/skills/ui-styling/scripts/tests"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/.claude/skills/ui-styling/scripts"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/.claude/skills/ui-styling/scripts/tests"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/cli/assets/skills/ui-styling/scripts"
+      - "/features/library/packs/design-video-3d/local-ui-ux-pro-max-skill/cli/assets/skills/ui-styling/scripts/tests"
     schedule:  # required by the schema, even with a zero limit
       interval: "weekly"
     open-pull-requests-limit: 0

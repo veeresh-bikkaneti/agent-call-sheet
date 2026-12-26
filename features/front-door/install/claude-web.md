@@ -2,7 +2,7 @@
 
 ## One-command setup (bootstrap)
 
-From the repo root, run: `python3 bootstrap.py --target claude-web` — that is the headline setup path. It stages the front door plus the Rigor core set (17 entries) for upload (see Staging below). For upload-ready zips, run `python3 bootstrap.py --target claude-web --bundle bundles` and upload each entry zip as the manual steps describe. `front-door.zip` contains the `crew-orchestrator` skill only and uploads directly as a single skill. The starter prompt is not in the zip — paste it from `front-door/starter-prompt.md`, which is in the staging folder and in the repository, into the conversation as text. If you exported bundles with an earlier version of bootstrap.py, delete those zips before re-exporting — bootstrap never overwrites a zip whose bytes differ from the ones it would write, so old zips would otherwise stay in place and be uploaded by mistake.
+From the repo root, run: `python3 features/paperclip-bridge/bootstrap.py --target claude-web` — that is the headline setup path. It stages the front door plus the Rigor core set (17 entries) for upload (see Staging below). For upload-ready zips, run `python3 features/paperclip-bridge/bootstrap.py --target claude-web --bundle bundles` and upload each entry zip as the manual steps describe. `front-door.zip` contains the `crew-orchestrator` skill only and uploads directly as a single skill. The starter prompt is not in the zip — paste it from `features/front-door/starter-prompt.md`, which is in the staging folder and in the repository, into the conversation as text. If you exported bundles with an earlier version of bootstrap.py, delete those zips before re-exporting — bootstrap never overwrites a zip whose bytes differ from the ones it would write, so old zips would otherwise stay in place and be uploaded by mistake.
 
 Claude web cannot be installed into directly from a script; bootstrap stages the files and you upload them in claude.ai.
 
@@ -21,15 +21,15 @@ The manual steps below remain as a clearly labelled fallback if you cannot or do
 The **core starter set** — the suggested first install — is:
 
 1. This front door: the `crew-orchestrator` skill (`../crew-orchestrator/`) plus the starter prompt (`../starter-prompt.md`).
-2. The Rigor pack from `../../packs/`.
+2. The Rigor pack from `../../library/packs/`.
 
 Add other packs later, one at a time, when real work calls for them.
 
 ## Where the library lives
 
-- The full index is `../../MANIFEST.md`.
-- The packs live in `../../packs/`.
-- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../packs/<pack>/LINKS.md` — and respect each one's license.
+- The full index is `../../docs/MANIFEST.md`.
+- The packs live in `../../library/packs/`.
+- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../library/packs/<pack>/LINKS.md` — and respect each one's license.
 
 ## Manual fallback — steps
 
@@ -38,8 +38,8 @@ Add other packs later, one at a time, when real work calls for them.
 3. **Zip the skill folder itself** — zip the folder, not just the files inside it, and not the whole kit.
 4. In claude.ai, go to **Customize > Skills → Upload** and upload the zip.
    - The menu label has moved over time; on your account it may read **Settings** instead of Customize. Look for the Skills upload entry under either label.
-5. Repeat steps 2–4 for each skill folder in the Rigor pack (`../../packs/`). Hand-zipped repo folders bypass all bundle normalisation, so none of the bundle fixes described below apply to them. For the Rigor scope, that means two exception classes by name: the three whose `SKILL.md` has no frontmatter (`local-agents-orchestrator`, `local-archify`, `production_path_verification`) — claude.ai cannot take those as uploads until they gain frontmatter; they work today in Claude Code, which loads a folder skill by its folder name — and the seven with a frontmatter key outside the Agent Skills spec (`local-benchmark-checklist`, `local-blast-radius`, `local-correct`, `local-create-verification-skill`, `local-maintain-verification-skill`, `local-show-me-your-work` — `disable-model-invocation` — and `local-ponytail` — `argument-hint`). One zip per skill, and each upload must total under 30 MB — the design pack's `local-ui-ux-pro-max-skill` is a multi-skill folder tree for Claude Code, not a web upload.
-6. For link-only entries, follow `../../packs/<pack>/LINKS.md` to the home repo, get the skill folder there, then zip and upload it the same way.
+5. Repeat steps 2–4 for each skill folder in the Rigor pack (`../../library/packs/`). Hand-zipped repo folders bypass all bundle normalisation, so none of the bundle fixes described below apply to them. For the Rigor scope, that means two exception classes by name: the three whose `SKILL.md` has no frontmatter (`local-agents-orchestrator`, `local-archify`, `production_path_verification`) — claude.ai cannot take those as uploads until they gain frontmatter; they work today in Claude Code, which loads a folder skill by its folder name — and the seven with a frontmatter key outside the Agent Skills spec (`local-benchmark-checklist`, `local-blast-radius`, `local-correct`, `local-create-verification-skill`, `local-maintain-verification-skill`, `local-show-me-your-work` — `disable-model-invocation` — and `local-ponytail` — `argument-hint`). One zip per skill, and each upload must total under 30 MB — the design pack's `local-ui-ux-pro-max-skill` is a multi-skill folder tree for Claude Code, not a web upload.
+6. For link-only entries, follow `../../library/packs/<pack>/LINKS.md` to the home repo, get the skill folder there, then zip and upload it the same way.
 7. Paste the starter prompt (`../starter-prompt.md`) into a conversation once, or into custom instructions if your setup offers them.
 
 ## Frontmatter rules (checked on upload)

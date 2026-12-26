@@ -8,7 +8,7 @@
 
 ```bash
 # Just open this in your browser — no install needed
-open front-door/board.html
+open features/live-debugger/board.html
 ```
 
 You'll see a live dashboard with sample agent runs. Click around — it works offline.
@@ -25,7 +25,7 @@ cd agent-call-sheet
 
 ### 2. Install minimal (2 files only)
 ```bash
-python3 bootstrap.py --minimal --dest ~/.claude/skills
+python3 features/paperclip-bridge/bootstrap.py --minimal --dest ~/.claude/skills
 ```
 This installs only:
 - `crew-orchestrator` — turns your AI into a crew coordinator
@@ -50,10 +50,10 @@ The orchestrator will:
 
 ```bash
 # Add specialist packs (17 Rigor skills, 33 SEO, 2 Legal, etc.)
-python3 bootstrap.py --packs rigor,seo,legal --dest ~/.claude/skills
+python3 features/paperclip-bridge/bootstrap.py --packs rigor,seo,legal --dest ~/.claude/skills
 
 # Or use a pre-built crew template
-python3 bootstrap.py --template review-crew --dest ~/.claude/skills
+python3 features/paperclip-bridge/bootstrap.py --template review-crew --dest ~/.claude/skills
 ```
 
 **Available packs:** `rigor`, `seo`, `legal`, `crew-personas`, `memory-comms`, `design-video-3d`
@@ -64,14 +64,14 @@ python3 bootstrap.py --template review-crew --dest ~/.claude/skills
 
 ### Option A: Quick test with sample data
 ```bash
-python3 front-door/board_server.py --run-file front-door/sample-run.jsonl
+python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl
 # Open http://127.0.0.1:8765
 ```
 
 ### Option B: Watch a real crew run
 ```bash
 # In one terminal: start the server
-python3 front-door/board_server.py --run-file crew-run.jsonl
+python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
 
 # In another: run your crew (the orchestrator writes to crew-run.jsonl)
 # The dashboard updates live — nudge silent agents, intervene mid-run
@@ -84,7 +84,7 @@ python3 front-door/board_server.py --run-file crew-run.jsonl
 ## Paperclip Export (Portable Team Definitions)
 
 ```bash
-python3 bootstrap.py --export-paperclip ~/my-team --template review-crew
+python3 features/paperclip-bridge/bootstrap.py --export-paperclip ~/my-team --template review-crew
 ```
 
 Creates portable files:
@@ -129,9 +129,9 @@ A: Optional. Set `BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret` for Bearer token auth. D
 
 ## Next Steps
 
-1. **Read the starter prompt** — `front-door/starter-prompt.md` (11 house rules)
-2. **Try a template** — `python3 bootstrap.py --template review-crew --list --explain`
-3. **Watch the live board** — `python3 front-door/board_server.py --run-file front-door/sample-run.jsonl`
+1. **Read the starter prompt** — `features/front-door/starter-prompt.md` (11 house rules)
+2. **Try a template** — `python3 features/paperclip-bridge/bootstrap.py --template review-crew --list --explain`
+3. **Watch the live board** — `python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl`
 4. **Join the crew** — paste the starter prompt into your AI and start delegating
 
 ---

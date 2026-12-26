@@ -73,9 +73,9 @@ Give every external fetch a time box and a fallback route. If the first route st
 
 The kit's library lives next to this front door:
 
-- `../../MANIFEST.md` — the full index of what the kit contains.
-- `../../packs/` — the packs. Each pack groups related skills or personas.
-- `../../packs/<pack>/LINKS.md` — for link-only entries, the pointers to each skill's home repo. Link-only means exactly that: fetch it from its home repo and respect its license; the kit does not redistribute it.
+- `../../docs/MANIFEST.md` — the full index of what the kit contains.
+- `../../library/packs/` — the packs. Each pack groups related skills or personas.
+- `../../library/packs/<pack>/LINKS.md` — for link-only entries, the pointers to each skill's home repo. Link-only means exactly that: fetch it from its home repo and respect its license; the kit does not redistribute it.
 
 How to work with them:
 
@@ -110,7 +110,7 @@ The buckets organize the panel's findings for the user. They do not replace the 
 
 While a run is live, keep its status in a run-status file that follows
 the run-status contract in `../status-contract.md` (the full contract;
-this section is the working summary). The kit's board, `../board.html`,
+this section is the working summary). The kit's board, `../../live-debugger/board.html`,
 renders that file.
 
 - **Format:** JSONL — one JSON object per line, appended to the run
@@ -188,9 +188,9 @@ placeholder value into the file to fill the gap.
   line unfolded until its newline arrives, so a line written in two
   writes appears only when the second write lands.
 - **Server mode (contract v3.2):** the kit also ships a small
-  server, `../board_server.py` (Python standard library only), and
+  server, `../../live-debugger/board_server.py` (Python standard library only), and
   §7's file can be served live instead of watched: run
-  `python3 front-door/board_server.py --run-file crew-run.jsonl`
+  `python3 features/live-debugger/board_server.py --run-file crew-run.jsonl`
   and the board streams each line as it lands. Two line shapes
   join the file in server mode. A **nudge** line
   (`{"type": "nudge", "from": …, "agent": …, "message": …}`) asks
