@@ -124,6 +124,14 @@ test("the less tidy credential forms are masked too", () => {
   for (const plain of ["git push -u origin main", "docker run -it img", "Fix the keyboard: handler", "bypass: none"]) assert.equal(redact(plain), plain);
 });
 
+test("masking leaves ordinary text alone and catches curl and JSON forms", () => {
+  for (const plain of ["max_tokens: 4096", "token_count: 500", "input_tokens=1200", "tokenizer = load()", "secretary: Bob",
+    "bypass_passed: 3", "docker run -u root:root img", "git push -u origin:main", "sort -u a:b"]) assert.equal(redact(plain), plain);
+  const v = ["not", "a", "real", "value"].join("-");
+  for (const text of [`curl -u "alice:${v}"`, `curl -ualice:${v}`, `curl --user alice:${v}`, `curl -s -u alice:12345-${v}`,
+    `"Authorization": "token ${v}"`, `AWS_SECRET_ACCESS_KEY=${v}`, `SECRET_KEY_BASE=${v}`]) assert.ok(!redact(text).includes(v), text.slice(0, 14));
+});
+
 test("common credential shapes are masked, ordinary text is not", () => {
   const fake = [["sk", "ant-api03-abcdefgh12345678"].join("-"), "ghp" + "_abcdefghijklmnop1234", "AKIA" + "ABCDEFGHIJKLMNOP", "Bearer abcdefgh.12345678",
     "password: hunter2hunter2", 'API_KEY="abc def"', "postgres://u:pa55word@db/x", "-----BEGIN PRIVATE KEY-----\nabc"];

@@ -40,6 +40,7 @@ To keep the start of prompts, final messages and errors too, turn on **Keep mess
 ## Limits
 
 - "Waiting for you" clears when the approved call starts, which needs hooks modules. Without them it clears when the call finishes.
+- If one agent has two permission prompts open at once, answering the first can clear the wait while the second is still on screen.
 - "Tokens" is the size of the agent's last model call, context included, which is how Claude Code reports a finished agent. It is not a bill.
 - Task names and token counts come from files Claude Code keeps beside its transcript. Their layout is not documented. If it changes, those two disappear and the rest still works.
 - The list needs a Claude Code version that runs hooks modules. Without that, recording and the board still work.

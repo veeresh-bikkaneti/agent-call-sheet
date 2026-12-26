@@ -8,11 +8,12 @@ const SHAPES = [
   /\bya29\.[\w-]{8,}|\bSG\.[\w-]{8,}\.[\w-]+|\bwhsec_\w{8,}/g,
   /https:\/\/hooks\.slack\.com\/services\/[\w/-]+/g,
 ];
-const NAMED = /\b([\w-]*(?:password|passwd|secret|token|api[-_]?key|access[-_]?key|account[-_]?key|private[-_]?key|credential|_pass|_pwd)[\w-]*["']?\s*[:=]\s*)(?:"[^"]*"?|'[^']*'?|[^\s,;]+)/gi;
+const NAMED = /\b([\w-]*(?:password|passwd|secret|token|api[-_]?key|access[-_]?key|account[-_]?key|private[-_]?key|credential|_pass|_pwd)(?:[_-](?:key|base|value|id))*["']?\s*[:=]\s*)(?:"[^"]*"?|'[^']*'?|[^\s,;]+)/gi;
 const BEARER = /\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/gi;
-const AUTH_HEADER = /\b(Authorization:\s*token)\s+[\w.~+/=-]{8,}/gi;
+const AUTH_HEADER = /\b(Authorization["']?\s*:\s*["']?token)\s+[\w.~+/=-]{8,}/gi;
 const FLAG = /(--(?:password|passwd|token|secret|api-key)[= ]\s*)(?:"[^"]*"?|'[^']*'?|[^\s,;]+)/gi;
-const USER_PASS = /(\s-u\s+[\w.@-]+:)(?!\d+\b)[^\s"']+/g;
+// Only after curl: other commands use -u a:b for things that are not passwords.
+const USER_PASS = /(\bcurl\b[^\n]*?\s(?:-u\s*|--user[\s=]+)["']?[^\s"':]+:)[^\s"']+/g;
 const URL_AUTH = /(\/\/[^\s/:@]*:)[^\s/@]+@/g;
 
 export const redact = (s) =>
