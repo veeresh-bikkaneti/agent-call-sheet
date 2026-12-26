@@ -28,16 +28,19 @@ test('a pending nudge shows its exact text with send and cancel', async ($, on) 
   await ui.unmount()
 })
 
-test('pressing Send delivers the shown text once, and nothing is sent without it', async ($, on) => {
+async function pressSend($: any, on: any, status: string, presses: number) {
   const sent: string[] = []
   let stored: any = { rows, summary: '', pending: { id: 'aaaaaaaa1', text: 'wrap up', finished: false }, notice: '' }
   let version = 1
   on('state.get', () => ({ value: { value: stored, version } }))
-  on('state.set', (_, e) => {
+  on('state.set', (_, e: any) => {
+    // As the real store does: a write against an older version is refused.
+    if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } }
     stored = e.value
     return { value: { isSet: true, version: ++version } }
   })
   on('clock.now', () => ({ value: 1000 }))
+  on('agent.list', () => ({ value: [{ id: 'aaaaaaaa1', type: 'Explore', description: 'Count', status, startTime: 0, tokenCount: 1 }] }))
   on('session.send', (_, e) => {
     sent.push(e.text)
     return { isDelivered: true }
@@ -45,10 +48,23 @@ test('pressing Send delivers the shown text once, and nothing is sent without it
   const ui = await $.ui.mount(PANE)
   expect(sent.length).toBe(0)
 
-  await ui.press({ key: 'send' })
+  await Promise.all(Array.from({ length: presses }, () => ui.press({ key: 'send' })))
+  await ui.unmount()
+  return { sent, stored: () => stored }
+}
+
+test('two presses of Send deliver the shown text once', async ($, on) => {
+  const { sent } = await pressSend($, on, 'running', 2)
 
   expect(sent.length).toBe(1)
   expect(sent[0]).toContain('wrap up')
   expect(sent[0]).toContain('grants no permissions')
-  await ui.unmount()
+})
+
+test('an agent that finished since the preview needs a second confirmation', async ($, on) => {
+  const { sent, stored } = await pressSend($, on, 'completed', 1)
+
+  expect(sent.length).toBe(0)
+  expect(stored().pending.finished).toBe(true)
+  expect(stored().notice).toContain('resume')
 })

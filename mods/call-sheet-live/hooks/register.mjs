@@ -7,15 +7,31 @@ const PANE = "crew";
 const PERSON = new Set(["composer", "bridge"]);
 const DEFAULT_NUDGE = "Status check: say what you are doing and what is blocking you, then continue or finish with what you have.";
 
-async function note($, state, fields) {
-  state.log.push(record(fields, await $.clock.now()));
-  if (state.log.length > 2000) state.log.shift();
-  try {
+// One write at a time, and each session keeps its own file: read what is there before
+// the first write, so a resume adds to the log instead of replacing it.
+function note($, state, fields) {
+  state.writing = state.writing.then(async () => {
+    const id = await $.session.id();
     state.dir ??= `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/runs`;
-    await $.fs.write(`${state.dir}/${await $.session.id()}.jsonl`, state.log.join(""));
-  } catch {
-    // no log is better than a failed session
-  }
+    const path = `${state.dir}/${id}.jsonl`;
+    if (state.id !== id) {
+      state.id = id;
+      let old = "";
+      try { old = String(await $.fs.read(path)); } catch {} // none yet
+      state.log = old.split("\n").filter(Boolean).map((l) => l + "\n");
+    }
+    state.log.push(record(fields, await $.clock.now()));
+    if (state.log.length > 2000) state.log.shift();
+    await $.fs.write(path, state.log.join(""));
+  }).catch(() => {}); // no log is better than a failed session
+  return state.writing;
+}
+
+// Who a message is for, only if it is this session's own agent: anything else is text someone wrote.
+async function recipient($, to) {
+  if (to === MAIN) return MAIN;
+  const agents = await $.agent.list();
+  return agents.find((a) => a.id === to || a.name === to || a.teammateId === to)?.id ?? null;
 }
 
 async function refresh($, state) {
@@ -41,16 +57,36 @@ async function refresh($, state) {
 const say = ($, notice, pending = null) => update($, view, (v) => ({ ...v, notice, pending }));
 
 async function prepare($, state, query, text) {
-  const agent = pick(await refresh($, state), query);
+  let agents;
+  try {
+    agents = await refresh($, state);
+  } catch {
+    return say($, "The agent list could not be read. Nothing was sent.");
+  }
+  const agent = pick(agents, query);
   if (!agent) return say($, `No single agent matches “${clean(query, 40)}”.`);
   const pending = { id: agent.id, text: clean(text, 500) || DEFAULT_NUDGE, finished: !isActive(agent) };
   await say($, `Nudge ${nameOf(agent)}?`, pending);
 }
 
 async function send($, state) {
-  const { pending } = await read($, view);
-  if (!pending) return say($, "Nothing to send.");
-  await say($, "Sending…");
+  // Taken and cleared in one write, so a second press finds nothing to send.
+  let pending = null;
+  await update($, view, (v) => {
+    pending = v.pending;
+    return { ...v, pending: null, notice: pending ? "Sending…" : v.notice };
+  });
+  if (!pending) return;
+  let agent;
+  try {
+    agent = (await $.agent.list()).find((a) => a.id === pending.id);
+  } catch {
+    return say($, "The agent list could not be read. Nothing was sent.", pending);
+  }
+  if (!agent) return say($, "That agent is gone. Nothing was sent.");
+  if (!pending.finished && !isActive(agent)) {
+    return say($, "It finished since you prepared this. Sending would resume it. Send again to confirm.", { ...pending, finished: true });
+  }
   let outcome;
   try {
     const sent = await $.session.send({
@@ -81,7 +117,7 @@ async function send($, state) {
 }
 
 export const register = (on) => {
-  const state = { seen: new Map(), links: new Set(), log: [], dir: undefined, busy: false };
+  const state = { seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
 
   on("session.start", async ($, e, next) => {
     await $.command.register({ name: "crew", description: "Show the subagent pane" });
@@ -108,9 +144,15 @@ export const register = (on) => {
   // Messages between agents are the collaboration the pane shows. Their text is not kept.
   on("session.send", async ($, e, next) => {
     const result = await next(e);
-    if (e.origin?.kind !== "plugin") {
-      state.links.add(`${e.agentId ?? MAIN}\t${e.to}`);
-      await note($, state, { event: "message", agent: e.agentId ?? MAIN, to: String(e.to) });
+    if (e.origin?.kind !== "plugin" && result?.isDelivered !== false) {
+      try {
+        const to = await recipient($, e.to);
+        const from = e.agentId ?? MAIN;
+        if (to) state.links.add(`${from}\t${to}`);
+        await note($, state, { event: "message", agent: from, ...(to && { to }) });
+      } catch {
+        // the message was sent; only the pane misses it
+      }
     }
     return result;
   });
