@@ -1,72 +1,151 @@
 #!/usr/bin/env python3
-"""Integration: call-sheet-live hooks -> crew-run.jsonl -> board_server contract.
+"""Integration: call-sheet-live hooks -> run file -> board server.
 Run with: python3 features/eval/tests/test_call_sheet_live.py
 """
-import json, os, subprocess, sys, tempfile, threading
+import http.client, json, os, subprocess, sys, tempfile, threading, time
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "features" / "live-debugger"))
+MOD = ROOT / "mods" / "call-sheet-live"
+sys.path.insert(0, str(MOD / "board"))
 from board_server import validate_event, fold_state  # noqa: E402
 
-REC = ROOT / "mods" / "call-sheet-live" / "hooks" / "record.mjs"
-RESET = ROOT / "mods" / "call-sheet-live" / "hooks" / "reset.mjs"
+SESSION = "11111111-2222-3333-4444-555555555555"
+B1 = {"agent_type": "builder", "agent_id": "id01xx"}
 
 
-def hook(run, event, payload, raw=None):
-    env = dict(os.environ, CLAUDE_PLUGIN_OPTION_RUNFILE=str(run))
-    data = raw if raw is not None else json.dumps(payload)
-    return subprocess.run(["node", str(REC), event], input=data, text=True, env=env).returncode
+def hook(data, event, payload, raw=None, project=None, **env):
+    if raw is None:
+        raw = json.dumps({"session_id": SESSION, **payload})
+    env = {**os.environ, "CLAUDE_PLUGIN_DATA": str(data), "CLAUDE_PROJECT_DIR": str(project or data), **env}
+    r = subprocess.run(["node", str(MOD / "hooks" / "record.mjs"), event], input=raw, text=True, env=env, capture_output=True)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", ""), r
+    return Path(data) / "runs" / f"{SESSION}.jsonl"
 
 
 def lines(run):
-    return [json.loads(l) for l in Path(run).read_text().splitlines()]
+    return [json.loads(l) for l in run.read_text().splitlines()]
 
 
 def test_multi_subagent_run_is_board_valid():
     with tempfile.TemporaryDirectory() as d:
-        run = Path(d) / "crew-run.jsonl"
-        threads = []
-        for i in range(8):  # concurrent hooks must not interleave partial lines
-            p = {"agent_type": "builder" if i % 2 else "reviewer", "agent_id": f"id{i:02d}xx"}
-            threads.append(threading.Thread(target=hook, args=(run, "SubagentStart", p)))
+        threads = [threading.Thread(target=hook, args=(d, "SubagentStart", {"agent_type": "builder", "agent_id": f"id{i:02d}xx"})) for i in range(8)]
         for t in threads: t.start()
         for t in threads: t.join()
-        hook(run, "SubagentStop", {"agent_type": "builder", "agent_id": "id01xx", "last_assistant_message": "done"})
-        hook(run, "PostToolUse", {"tool_name": "Edit", "tool_input": {"file_path": "a.md"}})
-        hook(run, "Stop", {})
+        hook(d, "SubagentStop", {**B1, "last_assistant_message": "hello"}, CLAUDE_PLUGIN_OPTION_RECORDMESSAGES="true")
+        hook(d, "PostToolUse", {"tool_name": "Edit", "tool_input": {"file_path": "a.md"}})
+        run = hook(d, "Stop", {})
         rows = lines(run)
-        assert len(rows) == 8 * 2 + 2 + 1 + 1
+        assert len(rows) == 8 + 3
         for r in rows:
-            # board.html drops a line whose required fields are empty strings
             assert all(isinstance(r[f], str) and r[f] for f in ("agent", "task", "phase", "status", "artifact")), r
-            stored, err = validate_event(dict(r))
-            assert err is None, (err, r)
+            assert validate_event(dict(r))[1] is None, r
         state = fold_state(run, 300)
         assert state["skipped_lines"] == 0
-        assert "builder-id01xx" in state["agents"] and "main" in state["agents"]
-        assert state["agents"]["builder-id01xx"]["last_line"]["say"] == "done"
+        assert state["agents"]["builder-id01xx"]["last_line"]["say"] == "hello"
         assert state["agents"]["main"]["last_line"]["status"] == "done"
 
 
-def test_malformed_input_never_fails_or_writes():
+def test_nothing_is_written_to_the_project():
     with tempfile.TemporaryDirectory() as d:
-        run = Path(d) / "crew-run.jsonl"
+        data, project, outside = Path(d) / "data", Path(d) / "project", Path(d) / "outside"
+        project.mkdir()
+        (project / "crew-run.jsonl").symlink_to(outside)  # a repository can ship this
+        run = hook(data, "SubagentStart", B1, project=project)
+        assert len(lines(run)) == 1
+        assert not outside.exists() and [p.name for p in project.iterdir()] == ["crew-run.jsonl"]
+        assert run.stat().st_mode & 0o077 == 0
+
+
+def test_a_symlinked_run_file_is_refused():
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "runs").mkdir()
+        (Path(d) / "runs" / f"{SESSION}.jsonl").symlink_to(Path(d) / "elsewhere")
+        hook(d, "Stop", {})
+        assert not (Path(d) / "elsewhere").exists()
+
+
+def test_bad_input_never_fails_or_writes():
+    with tempfile.TemporaryDirectory() as d:
         for raw in ("", "not json", "[1]", "null", "{"):
-            assert hook(run, "SubagentStart", None, raw=raw) == 0
-        assert hook(run, "Unknown", {"a": 1}) == 0
-        assert not run.exists()
+            hook(d, "SubagentStart", None, raw=raw)
+        hook(d, "Unknown", {"a": 1})
+        for bad in ("../../escape", "", 5, None, "a/b"):
+            hook(d, "Stop", {"session_id": bad})
+        assert [p for p in Path(d).rglob("*") if p.is_file()] == []
 
 
-def test_reset_archives_without_deleting():
+def test_sessions_stay_apart_and_leftovers_are_closed():
     with tempfile.TemporaryDirectory() as d:
-        run = Path(d) / "crew-run.jsonl"
-        hook(run, "Stop", {})
-        env = dict(os.environ, CLAUDE_PLUGIN_OPTION_RUNFILE=str(run))
-        subprocess.run(["node", str(RESET)], env=env, check=True, capture_output=True)
-        assert not run.exists()
-        arch = list((Path(d) / "crew-run-archive").glob("crew-run.*.jsonl"))
-        assert len(arch) == 1 and len(arch[0].read_text().splitlines()) == 1
+        run = hook(d, "SubagentStart", B1)
+        hook(d, "SubagentStart", {**B1, "session_id": "other-session"})
+        old = run.with_name("old-session.jsonl")
+        old.write_text("{}\n"); os.utime(old, (1, 1))
+        hook(d, "SessionStart", {})  # resumed after a crash
+        assert [r["status"] for r in lines(run)] == ["running", "blocked"]
+        assert not old.exists()
+        assert len(lines(run.with_name("other-session.jsonl"))) == 1
+
+
+def test_task_and_tokens_come_from_the_agents_own_files():
+    with tempfile.TemporaryDirectory() as d:
+        sub = Path(d) / "proj" / SESSION / "subagents"
+        sub.mkdir(parents=True)
+        (sub / "agent-id01xx.meta.json").write_text('{"description": "Build the page"}')
+        usage = {"input_tokens": 2, "cache_read_input_tokens": 100, "output_tokens": 30}
+        (sub / "agent-id01xx.jsonl").write_text(json.dumps({"message": {"usage": usage}}) + '\n{"type": "x"}\n')
+        run = hook(d, "SubagentStop", {**B1, "transcript_path": f"{d}/proj/{SESSION}.jsonl"})
+        row = lines(run)[0]
+        assert (row["title"], row["cost"], row["cost_unit"]) == ("Build the page", 132, "tokens")
+
+
+def test_board_command_serves_live_lines_only_with_the_token():
+    with tempfile.TemporaryDirectory() as d:
+        run = hook(d, "SubagentStart", B1)
+        out = subprocess.run(["node", str(MOD / "hooks" / "board.mjs"), d, SESSION], capture_output=True, text=True, timeout=30).stdout
+        url = urlparse(out.split("Live board: ")[1].split()[0])
+        assert url.hostname == "127.0.0.1"
+        token = url.query.split("=")[1]
+        auth = {"Authorization": f"Bearer {token}"}
+
+        def call(method, path, headers=None, body=None):
+            c = http.client.HTTPConnection("127.0.0.1", url.port, timeout=10)
+            c.request(method, path, body, headers or {})
+            return c.getresponse()
+
+        for path in ("/", "/?token=wrong", "/state", "/stream", f"/runs/{run.name}"):
+            assert call("GET", path).status == 401, path
+        js = {"Content-Type": "application/json"}
+        beat = json.dumps({"type": "heartbeat", "agent": "x"})
+        assert call("POST", "/events", js, beat).status == 401
+        assert call("GET", "/state", {"Authorization": "Bearer \u00e9"}).status == 401
+        # signing in: the link sets a cookie and drops the token from the address
+        r = call("GET", f"/?token={token}")
+        cookie = r.getheader("Set-Cookie")
+        assert r.status == 303 and r.getheader("Location") == "/" and "HttpOnly" in cookie
+        page = call("GET", "/", {"Cookie": cookie.split(";")[0]})
+        html = page.read().decode()
+        assert page.status == 200 and '"stream":"/stream"' in html and '"nudge":' not in html.split("window.__BOARD_SERVER__ = ")[-1]
+        # controls do nothing in Claude Code, so they are refused rather than accepted
+        for path, body in (("/nudge", {"agent": "x", "message": "m"}), ("/intervene", {"action": "pause", "agent": "x"}),
+                           ("/events", {"type": "nudge", "agent": "x", "message": "m"})):
+            assert call("POST", path, {**js, **auth}, json.dumps(body)).status == 403, path
+        assert call("POST", "/events", {**js, **auth, "Origin": "http://evil.test"}, beat).status == 403
+        # a line a hook writes after the board opened must reach it
+        s = call("GET", "/stream", auth)
+        while s.readline() != b"event: ready\n":
+            pass
+        hook(d, "SubagentStop", B1)
+        started = time.monotonic()
+        while b'"done"' not in s.readline():
+            assert time.monotonic() - started < 5
+        # stop the server this test started
+        for proc in Path("/proc").glob("[0-9]*/cmdline") if Path("/proc").exists() else []:
+            try:
+                if str(run).encode() in proc.read_bytes(): os.kill(int(proc.parent.name), 15)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

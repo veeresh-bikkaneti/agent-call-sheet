@@ -105,30 +105,31 @@
 <h3>Watch a crew work on the live board</h3>
 <p>The board is a small server you run on your own machine. Your crew appends one JSON line at a time to a run file (<code>crew-run.jsonl</code>), and the board watches that file and paints who is doing what. Think of it as the monitor behind the director's chair.</p>
 <p><strong>Try it with no crew at all.</strong> There is a sample run in the repo:</p>
-<p class="tag pass">Verified against repo: PASS (check #13); started on a spare port, / /state /stream answered 200 (HTTP only, not viewed in a browser)</p>
-<div class="codeblock"><pre><code>python3 features/live-debugger/board_server.py --run-file features/eval/sample-run.jsonl</code></pre></div>
-<p>The server prints the URL it is listening on, by default <code>http://127.0.0.1:8765/</code>. Open it in a browser.</p>
-<p class="tag warn">Not verified by this docs build (UNVERIFIED visual: we confirmed the page answers over HTTP but did not open it in a browser or look at it)</p>
+<p class="tag pass">Verified against repo: PASS (check #13); started on a spare port, / /state /stream answered 200 with the token and 401 without it</p>
+<div class="codeblock"><pre><code>python3 mods/call-sheet-live/board/board_server.py --run-file mods/call-sheet-live/board/sample-run.jsonl</code></pre></div>
+<p>The server prints a link to <code>http://127.0.0.1:8765/</code> with an access token in it. Open that link in a browser.</p>
+<p class="tag pass">Verified against repo: PASS; opened in Chromium at desktop and phone widths</p>
 <p><strong>Use your own run.</strong> Point it at your own file. If you tell the coordinator to keep the run status in <code>crew-run.jsonl</code>, this is the command:</p>
 <p class="tag pass">Verified against repo: PASS (check #14) for starting and serving; automatic creation of a missing file is from reading the source, not tested</p>
-<div class="codeblock"><pre><code>python3 features/live-debugger/board_server.py --run-file crew-run.jsonl</code></pre></div>
+<div class="codeblock"><pre><code>python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl</code></pre></div>
 <p>Want to see lines arrive without a crew? This small demo writes a sample run:</p>
 <p class="tag pass">Verified against repo: PASS (check #17); wrote a 10-line run file</p>
-<div class="codeblock"><pre><code>python3 features/live-debugger/live_debugger.py --run-file demo-run.jsonl</code></pre></div>
-<p>And you can peek at the board's state from a second terminal:</p>
+<div class="codeblock"><pre><code>python3 mods/call-sheet-live/board/live_debugger.py --run-file demo-run.jsonl</code></pre></div>
+<p>And you can peek at the board's state from a second terminal, with the token from the link:</p>
 <p class="tag pass">Verified against repo: PASS (check #13) (/state returned 200 with agent state)</p>
-<div class="codeblock"><pre><code>curl http://127.0.0.1:8765/state</code></pre></div>
+<div class="codeblock"><pre><code>curl -H "Authorization: Bearer TOKEN" http://127.0.0.1:8765/state</code></pre></div>
 <h4>What the board does while an agent works (and while it goes quiet)</h4>
 <ul>
 <li>Agents <strong>append</strong> lines; a newer line for the same agent replaces its older one on screen. That is the whole data model, so it works while the crew is mid-task rather than only after it finishes.</li>
-<li>The server pushes updates to the browser as a live stream, and you can send a <strong>nudge</strong> to an agent that has gone quiet.</li>
+<li>The server pushes updates to the browser as a live stream. The Nudge and Intervene buttons stay hidden unless you start the server with <code>--controls</code>: they only add a line to the run file, so your coordinator has to read and act on it.</li>
 <li><strong>Timeouts:</strong> an agent that holds a task claim and says nothing for <code>--silence</code> seconds (default 120) counts as silent. Change it with <code>--silence N</code>.</li>
-<li>If you leave the default, the server only listens on your own machine (<code>127.0.0.1</code>). Binding wider with <code>--host 0.0.0.0</code> prints a warning and requires token auth, which is switched on through the <code>BOARD_AUTH</code> environment variables.</li>
+<li>If you leave the default, the server only listens on your own machine (<code>127.0.0.1</code>). Every request needs the access token. Binding wider with <code>--host 0.0.0.0</code> prints a warning, because the traffic is not encrypted.</li>
 </ul>
-<p class="tag warn">Not verified by this docs build (NOT RUN: the token-auth setup was read from the help text and source, not executed)</p>
-<div class="codeblock"><pre><code>BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl --host 0.0.0.0</code></pre></div>
-<p class="small">That is bash syntax. On PowerShell, set <code>$env:BOARD_AUTH=1</code> and <code>$env:BOARD_AUTH_TOKEN</code> first, then run the same <code>python</code> command.</p>
-<p>No server wanted? <code>features/live-debugger/board.html</code> can replay a run file by hand in a browser. We did not open it for this build, so treat that route as not verified here.</p>
+<p>To choose the token yourself, set <code>BOARD_AUTH_TOKEN</code> first:</p>
+<p class="tag pass">Verified against repo: PASS (check #16)</p>
+<div class="codeblock"><pre><code>BOARD_AUTH_TOKEN=mysecret python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl</code></pre></div>
+<p class="small">That is bash syntax. On PowerShell, set <code>$env:BOARD_AUTH_TOKEN</code> first, then run the same <code>python</code> command.</p>
+<p>No server wanted? <code>mods/call-sheet-live/board/board.html</code> can replay a run file by hand in a browser.</p>
 </li>
 </ol>
 

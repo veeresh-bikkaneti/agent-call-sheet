@@ -8,7 +8,7 @@
 
 ```bash
 # Just open this in your browser — no install needed
-open features/live-debugger/board.html
+open mods/call-sheet-live/board/board.html
 ```
 
 You'll see a live dashboard with sample agent runs. Click around — it works offline.
@@ -64,20 +64,20 @@ python3 features/paperclip-bridge/bootstrap.py --template review-crew --dest ~/.
 
 ### Option A: Quick test with sample data
 ```bash
-python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl
-# Open http://127.0.0.1:8765
+python3 mods/call-sheet-live/board/board_server.py --run-file mods/call-sheet-live/board/sample-run.jsonl
+# Open the link it prints
 ```
 
 ### Option B: Watch a real crew run
 ```bash
 # In one terminal: start the server
-python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
+python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl
 
 # In another: run your crew (the orchestrator writes to crew-run.jsonl)
-# The dashboard updates live — nudge silent agents, intervene mid-run
+# The board follows the file as lines land
 ```
 
-**Intervention actions:** `pause`, `resume`, `redirect`, `reassign`, `stop_run`
+Using Claude Code? The [`call-sheet-live` plugin](../../mods/call-sheet-live/README.md) does this for you. Everything else is in [the live board guide](live-debugger.md).
 
 ---
 
@@ -104,7 +104,7 @@ Creates portable files:
 | **Starter Prompt** | 11 house rules: remember user, think in graphs, evidence first, blocked=blocked, done=verified |
 | **Reality Checker** | Independent gate — never self-certify |
 | **Status Contract** | Structured JSONL lines: agent, task, phase, status, artifact (+ cost/cost_unit) |
-| **Live Board** | SSE dashboard: see state, nudge, intervene |
+| **Live Board** | Browser view of who is doing what, and who went quiet |
 
 ---
 
@@ -123,7 +123,7 @@ A: Apache-2.0 for original material. Third-party skills keep their licenses (MIT
 A: Yes. The orchestrator works purely via the starter prompt. The dashboard is optional.
 
 **Q: Is there authentication on the board server?**
-A: Optional. Set `BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret` for Bearer token auth. Default: no auth (trusted network only).
+A: Yes, always. The link the server prints carries a random access token. Set `BOARD_AUTH_TOKEN` to choose your own.
 
 ---
 
@@ -131,7 +131,7 @@ A: Optional. Set `BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret` for Bearer token auth. D
 
 1. **Read the starter prompt** — `features/front-door/starter-prompt.md` (11 house rules)
 2. **Try a template** — `python3 features/paperclip-bridge/bootstrap.py --template review-crew --list --explain`
-3. **Watch the live board** — `python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl`
+3. **Watch the live board** — `python3 mods/call-sheet-live/board/board_server.py --run-file mods/call-sheet-live/board/sample-run.jsonl`
 4. **Join the crew** — paste the starter prompt into your AI and start delegating
 
 ---

@@ -1,25 +1,31 @@
-// Live coordination deck above the prompt. Reads crew-run.jsonl; never writes it.
+// Live crew deck above the prompt. Reads this session's run file; never writes it.
 import { atom, read, update } from "claude-code";
-import { createDeck, deckRows, deckRunFile, poll } from "./lib/deck.mjs";
+import { createDeck, deckRows, poll } from "./lib/deck.mjs";
 
 const rows = atom({ plugin: "call-sheet-live", key: "rows" }, []);
 
-// `runFile` is the same plugin option the hooks write to (see hooks/lib/runfile.mjs).
-export const register = (on, options) => {
+export const register = (on) => {
   const deck = createDeck();
   const cursor = { offset: 0 };
+  let runs;
+  let busy = false;
 
   on("session.start", ($, e, next) => {
-    const RUN_FILE = deckRunFile(options, e.cwd);
     $.clock.every(1000, async () => {
+      if (busy) return;
+      busy = true;
       let shown = [];
       try {
-        const { size } = await $.fs.stat(RUN_FILE);
-        await poll(deck, cursor, size, (offset, length) => $.fs.read(RUN_FILE, { offset, length }));
-        const v = deck.view();
-        if (v.seats.length || v.steps) shown = deckRows(v);
+        runs ??= `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/runs`;
+        // Asked every time: /clear moves the session to a new id.
+        const path = `${runs}/${await $.session.id()}.jsonl`;
+        const { size } = await $.fs.stat(path);
+        await poll(deck, cursor, path, size, (offset, length) => $.fs.read(path, { offset, length }));
+        shown = deckRows(deck.view());
       } catch {
         // no run file yet, or unreadable: show nothing
+      } finally {
+        busy = false;
       }
       await update($, rows, (prev) => (JSON.stringify(prev) === JSON.stringify(shown) ? prev : shown));
     });
@@ -33,7 +39,7 @@ export const register = (on, options) => {
     return h(
       Box,
       { flexDirection: "column" },
-      ...lines.map((l, i) => h(Text, { key: String(i), dimColor: i > 0 }, l)),
+      ...lines.map((l, i) => h(Text, { key: String(i), dimColor: i > 0 && !l.startsWith("!"), wrap: "truncate-end" }, l)),
     );
   });
 };

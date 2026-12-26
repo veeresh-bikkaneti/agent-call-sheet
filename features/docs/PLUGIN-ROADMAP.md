@@ -29,6 +29,8 @@ We prototyped the rest. Marketplace entries that point at a pack folder, with `s
 
 Already fixed alongside this document: parallel agents of one type double-claimed a task on the board; 13 documented commands pointed at files that had moved; the board server returned 404 for its bundled runs; Dependabot's vendored-file exclusions still pointed at the old folder.
 
+**Update, December 2026.** Findings 1 and 2 are fixed: the board ships inside the plugin, and runs are stored outside the project without message text. The plugin has a README. Recording is still on in every project, but it now writes nothing there. A red-team pass after this audit led to the rest of that change: tasks, failures, permission waits, tokens and time in the deck; an access token on the board; and Nudge and Intervene hidden, because nothing delivers them.
+
 ## Roadmap
 
 Each release ships only when its exit check passes on a clean machine.

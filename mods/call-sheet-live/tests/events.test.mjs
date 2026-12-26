@@ -1,85 +1,115 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildLines, serialize } from "../hooks/lib/events.mjs";
+import { buildLines, closeOpen, serialize } from "../hooks/lib/events.mjs";
+import { redact } from "../hooks/lib/redact.mjs";
 
 const NOW = new Date("2026-01-01T00:00:00Z");
+const SEAT = { agent_type: "reviewer", agent_id: "abcd1234ef" };
+const one = (event, payload, extra) => buildLines(event, payload, extra, NOW)[0];
 
-test("SubagentStart records parent->child handoff with seat and role", () => {
-  const [parent, child] = buildLines("SubagentStart", { agent_type: "reviewer", agent_id: "abcd1234ef" }, NOW);
-  assert.equal(parent.agent, "main");
-  assert.equal(parent.waiting_on, "reviewer-abcd1234");
-  assert.equal(child.agent, "reviewer-abcd1234");
-  assert.equal(child.task, "reviewer-abcd1234");
-  assert.equal(child.status, "running");
+test("a seat's lines carry the task it was given", () => {
+  const l = one("SubagentStart", SEAT, { title: "Review the login page" });
+  assert.deepEqual([l.agent, l.task, l.status, l.title], ["reviewer-abcd1234", "reviewer-abcd1234", "running", "Review the login page"]);
 });
 
-test("SubagentStop carries the child's message summary", () => {
-  const [child, parent] = buildLines("SubagentStop", { agent_type: "reviewer", agent_id: "abcd1234", last_assistant_message: "all\nclear" }, NOW);
-  assert.equal(child.say, "all clear");
-  assert.equal(child.status, "done");
-  assert.equal(parent.say, "result from reviewer-abcd1234");
+test("message text stays out unless the person turned it on", () => {
+  const stop = { ...SEAT, last_assistant_message: "PRIVATE all\nclear" };
+  const launch = { tool_name: "Agent", tool_input: { description: "Review", prompt: "PRIVATE brief", subagent_type: "reviewer" } };
+  const fail = { ...SEAT, tool_name: "Bash", tool_input: { command: "PRIVATE" }, error: "PRIVATE error" };
+  for (const [e, p] of [["SubagentStop", stop], ["PreToolUse", launch], ["PostToolUseFailure", fail]]) {
+    assert.doesNotMatch(serialize(buildLines(e, p)), /PRIVATE/, e);
+  }
+  assert.equal(one("SubagentStop", stop).say, "finished");
+  assert.equal(one("SubagentStop", stop, { messages: true }).say, "PRIVATE all clear");
+  assert.match(one("PreToolUse", launch, { messages: true }).say, /PRIVATE brief/);
+  assert.match(one("PostToolUseFailure", fail, { messages: true }).say, /PRIVATE error/);
+});
+
+test("commands are never stored, with message text on or off", () => {
+  const p = { tool_name: "Bash", tool_input: { command: "echo SECRET" } };
+  for (const messages of [false, true]) for (const e of ["PostToolUse", "PostToolUseFailure", "PermissionRequest"]) {
+    assert.doesNotMatch(serialize(buildLines(e, p, { messages })), /SECRET/);
+  }
+});
+
+test("failures and permission waits are told apart from steps", () => {
+  const p = { ...SEAT, tool_name: "Edit", tool_input: { file_path: "/w/src/a.md" }, cwd: "/w" };
+  assert.deepEqual([one("PostToolUse", p).phase, one("PostToolUse", p).say], ["STEP", "Edit src/a.md"]);
+  assert.deepEqual([one("PostToolUseFailure", p).phase, one("PostToolUseFailure", p).say], ["FAILED", "Edit src/a.md failed"]);
+  const wait = one("PermissionRequest", p);
+  assert.deepEqual([wait.status, wait.waiting_on, wait.say], ["waiting", "you", "needs your permission: Edit src/a.md"]);
+});
+
+test("the Agent result ties a seat to its task, at launch and at the end", () => {
+  const p = { tool_name: "Agent", tool_input: { description: "Count files", subagent_type: "Explore" } };
+  const launched = one("PostToolUse", { ...p, tool_response: { status: "async_launched", agentId: "ff00112233" } });
+  assert.deepEqual([launched.agent, launched.waiting_on, launched.seat, launched.seat_title], ["main", "Explore-ff001122", "Explore-ff001122", "Count files"]);
+  const ended = one("PostToolUse", { ...p, tool_response: { status: "completed", agentId: "ff00112233" } });
+  assert.deepEqual([ended.waiting_on, ended.say], ["", "has the result from Explore-ff001122"]);
+  assert.deepEqual(buildLines("PostToolUse", { ...p, tool_response: {} }), []);
+});
+
+test("tokens are reported as the contract's cost fields", () => {
+  const l = one("SubagentStop", SEAT, { tokens: 23817 });
+  assert.deepEqual([l.cost, l.cost_unit], [23817, "tokens"]);
+  assert.equal("cost" in one("SubagentStop", SEAT, { tokens: NaN }), false);
 });
 
 test("untyped subagent events are internal helpers, not seats", () => {
-  // Real SubagentStop payload shape from a live parallel run: id and message, empty agent_type.
-  const helperStop = { agent_id: "ac6cbc21121a27ebc", agent_type: "", last_assistant_message: "Wait for the four line counts" };
-  assert.deepEqual(buildLines("SubagentStop", helperStop, NOW), []);
-  assert.deepEqual(buildLines("SubagentStop", { agent_id: "a1" }, NOW), []);
-  assert.deepEqual(buildLines("SubagentStart", { agent_id: "a1", agent_type: " " }, NOW), []);
-  assert.equal(buildLines("SubagentStop", { agent_id: "a1", agent_type: "Explore" }, NOW).length, 2);
-});
-
-test("PostToolUse attributes steps to the subagent seat or main, never logs commands", () => {
-  const [a] = buildLines("PostToolUse", { tool_name: "Bash", tool_input: { command: "echo SECRET" } }, NOW);
-  assert.equal(a.agent, "main");
-  assert.equal(a.say, "Bash");
-  const [b] = buildLines("PostToolUse", { tool_name: "Edit", tool_input: { file_path: "/x/y.md" }, agent_id: "ff00", agent_type: "builder" }, NOW);
-  assert.equal(b.agent, "builder-ff00");
-  assert.equal(b.say, "Edit /x/y.md");
-});
-
-test("Stop closes the turn", () => {
-  assert.equal(buildLines("Stop", {}, NOW)[0].status, "done");
+  for (const [e, p] of [["SubagentStop", { agent_id: "a1", agent_type: "" }], ["SubagentStop", { agent_id: "a1" }], ["SubagentStart", { agent_id: "a1", agent_type: " " }]]) {
+    assert.deepEqual(buildLines(e, p), []);
+  }
 });
 
 test("malformed or unknown input yields no lines", () => {
-  for (const p of [null, undefined, "x", 5, [], {}]) assert.deepEqual(buildLines("PostToolUse", p, NOW), []);
-  assert.deepEqual(buildLines("Nope", {}, NOW), []);
+  for (const p of [null, undefined, "x", 5, [], {}, { tool_name: "Agent", tool_input: "x", tool_response: 3 }]) assert.deepEqual(buildLines("PostToolUse", p), []);
+  assert.deepEqual(buildLines("Nope", {}), []);
 });
 
-test("serialize emits exactly one JSON object per line, even with hostile text", () => {
-  const lines = buildLines("SubagentStop", { agent_type: "a\nb", agent_id: "1", last_assistant_message: "x\n{\"y\":1}\r\n".repeat(200) }, NOW);
-  const text = serialize(lines);
-  const rows = text.split("\n");
-  assert.equal(rows.pop(), "");
-  assert.equal(rows.length, lines.length);
-  for (const r of rows) assert.equal(typeof JSON.parse(r).agent, "string");
+test("hostile text stays one JSON object per line, without control or direction characters", () => {
+  const nasty = "x\n{\"y\":1}\r\n\u009b31m\u202egnp\u200b".repeat(20);
+  const text = serialize(buildLines("SubagentStop", { agent_type: "a\nb", agent_id: "1", last_assistant_message: nasty }, { messages: true, title: nasty }));
+  assert.equal(text.split("\n").length, 2);
+  assert.doesNotMatch(JSON.stringify(JSON.parse(text)), /\\n|\\u|[\u0080-\u009f\u200b-\u200f\u202a-\u202e]/);
 });
 
 test("every line fills the board client's required fields with non-empty strings", () => {
-  const evs = [["SubagentStart", { agent_type: "r", agent_id: "1" }], ["SubagentStop", {}], ["PostToolUse", { tool_name: "Bash" }], ["Stop", {}]];
-  for (const [e, p] of evs)
-    for (const l of buildLines(e, p))
-      for (const f of ["agent", "task", "phase", "status", "artifact"]) assert.ok(typeof l[f] === "string" && l[f] !== "", `${e}.${f}`);
+  const evs = [["SubagentStart", SEAT], ["SubagentStop", SEAT], ["PostToolUse", { tool_name: "Bash" }], ["PostToolUseFailure", { tool_name: "Bash" }],
+    ["PermissionRequest", { tool_name: "Bash" }], ["PreToolUse", { tool_name: "Agent" }], ["Stop", {}]];
+  for (const [e, p] of evs) {
+    const lines = buildLines(e, p);
+    assert.equal(lines.length, 1, e);
+    for (const l of lines) for (const f of ["agent", "task", "phase", "status", "artifact"]) assert.ok(typeof l[f] === "string" && l[f] !== "", `${e}.${f}`);
+  }
 });
 
 test("parallel seats of one type never hold the same task, and every claim is released", () => {
-  // The board's claim fold (status-contract v3): running claims a task, the same agent's done releases it.
   const a = { agent_type: "Explore", agent_id: "aaaaaaaa1" };
   const b = { agent_type: "Explore", agent_id: "bbbbbbbb1" };
   const step = { tool_name: "Read", tool_input: { file_path: "/x" } };
   const claims = new Map();
-  const run = (event, p) => {
-    for (const l of buildLines(event, p, NOW)) {
+  for (const [e, p] of [["SubagentStart", a], ["SubagentStart", b], ["PostToolUse", { ...step, ...a }], ["PostToolUse", { ...step, ...b }], ["PostToolUse", step], ["SubagentStop", a], ["SubagentStop", b], ["Stop", {}]]) {
+    for (const l of buildLines(e, p)) {
       const held = claims.get(l.task) ?? new Set();
-      if (l.status === "running") held.add(l.agent);
-      else held.delete(l.agent);
+      if (l.status === "running") held.add(l.agent); else held.delete(l.agent);
       claims.set(l.task, held);
       assert.ok(held.size <= 1, `${l.task} is held by ${[...held]}`);
     }
-  };
-  run("SubagentStart", a); run("SubagentStart", b);
-  run("PostToolUse", { ...step, ...a }); run("PostToolUse", { ...step, ...b }); run("PostToolUse", step);
-  run("SubagentStop", a); run("SubagentStop", b); run("Stop", {});
-  assert.deepEqual([...claims].filter(([, h]) => h.size).map(([t]) => t), []);
+  }
+  assert.deepEqual([...claims].filter(([, h]) => h.size), []);
+});
+
+test("closeOpen ends only what was left open", () => {
+  const text = serialize([...buildLines("SubagentStart", SEAT, { title: "T" }), ...buildLines("SubagentStart", { agent_type: "b", agent_id: "2" }), ...buildLines("SubagentStop", { agent_type: "b", agent_id: "2" })]);
+  const closed = closeOpen(text + "not json\n", NOW);
+  assert.deepEqual(closed.map((l) => [l.agent, l.status, l.title]), [["reviewer-abcd1234", "blocked", "T"]]);
+  assert.deepEqual(closeOpen(text + serialize(closed)), []);
+});
+
+test("common credential shapes are masked, ordinary text is not", () => {
+  const fake = [["sk", "ant-api03-abcdefgh12345678"].join("-"), "ghp" + "_abcdefghijklmnop1234", "AKIA" + "ABCDEFGHIJKLMNOP", "Bearer abcdefgh.12345678",
+    "password: hunter2hunter2", 'API_KEY="abc def"', "postgres://u:pa55word@db/x", "-----BEGIN PRIVATE KEY-----\nabc"];
+  const inner = ["ant-api03", "ghp_", "AKIA", "abcdefgh.1", "hunter2", "abc def", "pa55word", "abc"];
+  fake.forEach((f, i) => assert.ok(!redact(`x ${f}`).includes(inner[i]), f.slice(0, 6)));
+  for (const plain of ["Read src/token.ts and task-list.md", "The password form works", "https://example.com/a?b=1"]) assert.equal(redact(plain), plain);
 });

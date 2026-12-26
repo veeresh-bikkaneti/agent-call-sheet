@@ -1,17 +1,18 @@
 {
   "name": "call-sheet-live",
-  "version": "0.1.0",
-  "description": "Records subagent lifecycle, handoffs and tool steps to crew-run.jsonl for the live debugger board",
+  "version": "0.2.0",
+  "description": "See what each Claude Code subagent was asked to do, what it is doing now, and when it needs you",
   "license": "Apache-2.0",
   "author": {
     "name": "veeresh-bikkaneti"
   },
   "types": "./types/index.d.ts",
   "userConfig": {
-    "runFile": {
-      "type": "string",
-      "title": "Run file",
-      "description": "Absolute path of the run file. The hooks write it and the deck reads it. Empty means crew-run.jsonl in the project folder."
+    "recordMessages": {
+      "type": "boolean",
+      "title": "Keep message text",
+      "description": "Also store the start of each subagent's prompt, final message and error text. Common credential shapes are masked, but not every secret can be recognised.",
+      "default": false
     }
   }
 }

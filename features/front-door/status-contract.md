@@ -327,18 +327,19 @@ as lines land.
 
 ## Server mode (v3.2)
 
-We also ship a small server in this folder, `board_server.py`
+We also ship a small server, `mods/call-sheet-live/board/board_server.py`
 (Python standard library only). Server mode is optional — replay
 and Watch (above) need no server at all — but when we want a board
 that updates the moment a line lands, plus nudges and silence
 flags, we run the server ourselves, on our own machine:
 
 ```sh
-python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
+python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl
 ```
 
-That serves the board at `http://127.0.0.1:8765/` against the named
-run file. Useful flags: `--port`, `--host`, `--silence` (seconds,
+That prints a link to the board at `http://127.0.0.1:8765/` for the
+named run file. Useful flags: `--controls` (accept nudges and
+interventions, off by default), `--port`, `--host`, `--silence` (seconds,
 default 120), `--extra-run` (another run file the board may open;
 repeatable), and `--board-dir` (the folder holding `board.html`;
 defaults to the script's own folder).
@@ -351,13 +352,14 @@ defaults to the script's own folder).
 | `GET /state` | The folded state of the run file as JSON (see below). |
 | `GET /stream` | A live feed (server-sent events): every complete line already in the file, a `ready` event, then each new line as it is appended. |
 | `POST /events` | Appends one status, `heartbeat`, or `nudge` line, validated first (below); a rejected line writes nothing. |
-| `POST /nudge` | Appends one server-built `nudge` line. |
+| `POST /nudge` | Appends one server-built `nudge` line. Answers 403 unless the server runs with `--controls`, as does a `nudge` sent to `POST /events`. |
 
 **The marker.** The server injects one line into the board it
-serves, so the board knows it is in server mode and where to talk:
+serves, so the board knows it is in server mode and where to talk
+(`nudge` and `intervene` are present only with `--controls`):
 
 ```html
-<script>window.__BOARD_SERVER__ = {"stream":"/stream","state":"/state","nudge":"/nudge","events":"/events","silenceDefault":120}</script>
+<script>window.__BOARD_SERVER__ = {"stream":"/stream","state":"/state","events":"/events","nudge":"/nudge","intervene":"/intervene","silenceDefault":120}</script>
 ```
 
 **`received_at`.** The server stamps every line it appends with
@@ -431,8 +433,9 @@ agent actually hears — the run file is the record, the relay is
 ours.
 
 **Security posture.** The server binds to localhost by default and
-has no authentication — run only on a trusted network or tailnet.
-Anyone who can reach the port can read the board and post lines,
-so binding beyond localhost (`--host`) is a deliberate choice for a
-network we already trust, and the server prints a warning when we
-make it.
+needs an access token for every read and write: the printed link
+signs a browser in, and scripts send `Authorization: Bearer`. The
+token is random per start unless `BOARD_AUTH_TOKEN` sets it. The
+traffic is not encrypted, so binding beyond localhost (`--host`) is
+a deliberate choice for a network we already trust, and the server
+prints a warning when we make it.

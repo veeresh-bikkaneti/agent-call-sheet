@@ -27,10 +27,9 @@ features/docs/manifest.csv  Layer 1: machine-readable manifest, one row per entr
 features/docs/MANIFEST.md   Layer 1: human-readable manifest, same entries
 features/front-door/        Layer 2: starter prompt, Crew Orchestrator skill, crew templates, install guides
 features/paperclip-bridge/  Layer 3: bootstrap.py
-features/live-debugger/     Live crew board, its server, and two bundled runs
 features/eval/              Eval harness and tests (run in CI)
 features/site/              Source of the project site
-mods/call-sheet-live/       Claude Code plugin: records subagent activity and shows it above the prompt
+mods/call-sheet-live/       Claude Code plugin: shows what each subagent is doing, above the prompt and on a live board
 ```
 
 ### The packs
@@ -59,7 +58,7 @@ The older pages (the 3D explorer, the Tactical Ops page, the archived game docs 
 
 ## Set up and use
 
-**Where:** on your own machine, inside your own projects. The kit is a library plus one install script — no account, and nothing hosted by us runs your crew. (The kit does ship one optional server, `features/live-debugger/board_server.py`, for the live board below — a file you run yourself, on your own machine; we host nothing.) You clone the kit once, install from it once, and the crew then works in whichever of your projects you open in your assistant.
+**Where:** on your own machine, inside your own projects. The kit is a library plus one install script — no account, and nothing hosted by us runs your crew. (The kit does ship one optional server, `mods/call-sheet-live/board/board_server.py`, for the live board below — a file you run yourself, on your own machine; we host nothing.) You clone the kit once, install from it once, and the crew then works in whichever of your projects you open in your assistant.
 
 ```bash
 git clone https://github.com/veeresh-bikkaneti/agent-call-sheet.git
@@ -68,7 +67,7 @@ python3 features/paperclip-bridge/bootstrap.py                    # front door +
 python3 features/paperclip-bridge/bootstrap.py --template review-crew   # or cast a named crew instead of the default set
 ```
 
-Then brief a task in your project, tell the coordinator to keep the run status in a run file (`crew-run.jsonl`), and open `features/live-debugger/board.html` in a browser to replay the run — click any character for its status. The board replays the file; it can also follow a run still in progress — by watching the file as lines land, or live over the board server's stream, with nudges and silence flags — and loading the file again with the board's **Load a run-status file** button (same file, picked again) remains the way to re-read it by hand.
+Then brief a task in your project, tell the coordinator to keep the run status in a run file (`crew-run.jsonl`), and open `mods/call-sheet-live/board/board.html` in a browser to replay the run — click any character for its status. The board replays the file; it can also follow a run still in progress — by watching the file as lines land, or live over the board server's stream, with silence flags — and loading the file again with the board's **Load a run-status file** button (same file, picked again) remains the way to re-read it by hand.
 
 The older capability-matrix and setup HTML pages were removed earlier (commit 7a394cf); the beginner docs above replace them.
 

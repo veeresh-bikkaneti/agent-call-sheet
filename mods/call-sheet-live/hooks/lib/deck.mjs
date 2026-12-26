@@ -1,6 +1,7 @@
-// Incremental fold of crew-run.jsonl into what the deck shows. No I/O of its own.
-const FEED_MAX = 6;
+// Incremental fold of a session's run file into what the deck shows. No I/O of its own.
 const CHUNK = 1024 * 1024;
+const MAX_ROWS = 6;
+const LINGER_MS = 30000; // how long finished seats stay listed once nobody is working
 
 const utf8Length = (s) => {
   let n = 0;
@@ -12,33 +13,29 @@ const utf8Length = (s) => {
 };
 
 export function createDeck() {
-  let seats, feed, steps, skipped;
+  let seats, titles;
   const reset = () => {
     seats = new Map();
-    feed = [];
-    steps = 0;
-    skipped = 0;
+    titles = new Map();
   };
   reset();
 
   const addLine = (raw) => {
-    if (!raw.trim()) return;
     let o;
-    try { o = JSON.parse(raw); } catch { skipped++; return; }
-    if (!o || typeof o !== "object" || Array.isArray(o) || typeof o.agent !== "string" || typeof o.status !== "string") {
-      skipped++;
-      return;
-    }
-    const say = typeof o.say === "string" ? o.say : "";
-    const to = typeof o.waiting_on === "string" ? o.waiting_on : "";
-    if (o.phase === "STEP") steps++;
-    if (o.agent !== "main") seats.set(o.agent, { seat: o.agent, status: o.status, say });
-    if (!say || o.phase === "STEP") return;
-    const m = /^result from (.+)$/.exec(say);
-    if (o.agent === "main" && to) feed.push({ from: "main", to, text: say });
-    else if (o.agent === "main" && m) feed.push({ from: m[1], to: "main", text: say });
-    else feed.push({ from: o.agent, to: "", text: say });
-    if (feed.length > FEED_MAX) feed.shift();
+    try { o = JSON.parse(raw); } catch { return; }
+    if (!o || typeof o.agent !== "string" || typeof o.status !== "string") return;
+    if (typeof o.seat === "string" && o.seat_title) titles.set(o.seat, String(o.seat_title));
+    if (o.agent === "main") return;
+    if (o.title) titles.set(o.agent, String(o.title));
+    const at = Date.parse(o.ts) || 0;
+    const s = seats.get(o.agent) ?? { seat: o.agent, start: at, steps: 0, failed: 0, tokens: 0 };
+    s.status = o.status;
+    s.at = at;
+    if (typeof o.say === "string") s.say = o.say;
+    if (o.phase === "STEP" || o.phase === "FAILED") s.steps++;
+    if (o.phase === "FAILED") s.failed++;
+    if (typeof o.cost === "number") s.tokens = o.cost;
+    seats.set(o.agent, s);
   };
 
   return {
@@ -48,53 +45,64 @@ export function createDeck() {
       const end = text.lastIndexOf("\n");
       if (end < 0) return 0;
       const done = text.slice(0, end + 1);
-      for (const raw of done.split("\n")) addLine(raw);
+      for (const raw of done.split("\n")) if (raw.trim()) addLine(raw);
       return utf8Length(done);
     },
-    view: () => ({ seats: [...seats.values()], feed: [...feed], steps, skipped }),
+    view: () => [...seats.values()].map((s) => ({ ...s, title: titles.get(s.seat) ?? "" })),
   };
 }
 
-// The first line carries a per-run timestamp, so a changed one means the file was replaced.
-const headOf = (text) => text.split("\n", 1)[0].slice(0, 200);
-
-// Reads only what was appended since cursor.offset; a shrunken or replaced file starts over.
-export async function poll(deck, cursor, size, read) {
-  if (size < cursor.offset) cursor.offset = 0;
-  if (cursor.offset > 0 && headOf(await read(0, Math.min(size, 1024))) !== cursor.head) cursor.offset = 0;
-  if (cursor.offset === 0) {
+// Reads what was appended since cursor.offset, all of it in one call. A new path or a shrunken
+// file starts over.
+export async function poll(deck, cursor, path, size, read) {
+  if (cursor.path !== path || size < cursor.offset) {
     deck.reset();
-    cursor.head = undefined;
+    cursor.path = path;
+    cursor.offset = 0;
   }
-  if (size <= cursor.offset) return;
-  const length = Math.min(size - cursor.offset, CHUNK);
-  const text = await read(cursor.offset, length);
-  const used = deck.consume(text);
-  // A single line longer than one chunk can never complete: step past it.
-  const skipped = used === 0 && length === CHUNK;
-  if (cursor.offset === 0 && (used > 0 || skipped)) cursor.head = headOf(text);
-  cursor.offset += skipped ? length : used;
+  while (cursor.offset < size) {
+    const length = Math.min(size - cursor.offset, CHUNK);
+    const used = deck.consume(await read(cursor.offset, length));
+    // A single line longer than one chunk can never complete: step past it.
+    if (used === 0 && length < CHUNK) return;
+    cursor.offset += used || length;
+  }
 }
 
-// The file the deck watches: the runFile option, else crew-run.jsonl in the folder the session
-// started in. The hooks resolve against CLAUDE_PROJECT_DIR, which stays put when a Bash `cd`
-// moves the session's working directory, so the deck must not follow the working directory.
-export function deckRunFile(options, launchCwd) {
-  if (options && typeof options.runFile === "string" && options.runFile) return options.runFile;
-  const base = typeof launchCwd === "string" ? launchCwd.replace(/[\\/]+$/, "") : "";
-  return base ? `${base}/crew-run.jsonl` : "crew-run.jsonl";
+const time = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+};
+const count = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const RANK = { waiting: 0, running: 1, blocked: 2, done: 3 };
+const MARK = { waiting: "!", running: "▸", blocked: "×", done: "✓" };
+
+function seatRow(s, now) {
+  const active = s.status === "running" || s.status === "waiting";
+  return [
+    `${MARK[s.status] ?? "·"} ${s.seat}${s.title ? ` “${s.title}”` : ""}`,
+    s.status === "done" && s.say === "finished" ? "done" : s.say,
+    s.steps ? plural(s.steps, "step") : "",
+    s.failed ? `${s.failed} failed` : "",
+    s.tokens ? `${count(s.tokens)} tokens` : "",
+    s.start ? time((active ? now : s.at) - s.start) : "",
+  ].filter(Boolean).join(" · ");
 }
 
-export function foldDeck(text) {
-  const deck = createDeck();
-  const s = String(text ?? "");
-  deck.consume(s.endsWith("\n") ? s : s + "\n");
-  return deck.view();
-}
-
-export function deckRows(d) {
-  const active = d.seats.filter((s) => s.status === "running" || s.status === "working").length;
-  const rows = [`Call sheet · seats ${active}/${d.seats.length} active · steps ${d.steps}`];
-  for (const f of d.feed) rows.push(`${f.from}${f.to ? ` → ${f.to}` : ""}: ${f.text}`);
+export function deckRows(seats, now = Date.now()) {
+  if (seats.length === 0) return [];
+  const n = (status) => seats.filter((s) => s.status === status).length;
+  const head = ["Call sheet"];
+  if (n("waiting")) head.push(`${n("waiting")} waiting for you`);
+  if (n("running")) head.push(`${n("running")} working`);
+  if (n("done")) head.push(`${n("done")} done`);
+  if (n("blocked")) head.push(`${n("blocked")} ended early`);
+  const rows = [head.join(" · ")];
+  const active = n("running") + n("waiting") > 0;
+  if (!active && now - Math.max(...seats.map((s) => s.at)) > LINGER_MS) return rows;
+  const listed = [...seats].sort((a, b) => (RANK[a.status] ?? 4) - (RANK[b.status] ?? 4) || b.at - a.at);
+  for (const s of listed.slice(0, MAX_ROWS)) rows.push(seatRow(s, now));
+  if (listed.length > MAX_ROWS) rows.push(`+${listed.length - MAX_ROWS} more`);
   return rows;
 }

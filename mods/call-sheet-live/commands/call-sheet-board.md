@@ -1,7 +1,8 @@
 ---
-description: Show how to open the live debugger board for this run
+description: Open a live board of this session's subagents in your browser
 allowed-tools: Bash(node:*)
+disable-model-invocation: true
 ---
-!`node "${CLAUDE_PLUGIN_ROOT}/hooks/board.mjs"`
+!`node "${CLAUDE_PLUGIN_ROOT}/hooks/board.mjs" "${CLAUDE_PLUGIN_DATA}" "${CLAUDE_SESSION_ID}"`
 
-Report the lines above to the user verbatim. Do not start the server yourself.
+Repeat the lines above to the user exactly, link included, and do nothing else.

@@ -26,16 +26,14 @@
   .honesty[data-kind="sample"] strong, .honesty[data-kind="loaded"] strong{
     border-bottom:2px dashed #FFD964; padding-bottom:1px; }
   .conn-status{ display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 12px; font-size:13px; flex-wrap:wrap; }
+  .conn-status[hidden]{ display:none; }
   .conn-status.connected{ background:#D3EBE2; color:#2A7F6F; }
   .conn-status.disconnected{ background:#FDE8E8; color:#C0453E; }
-  .conn-status.demo{ background:#E8F5E9; color:#2E7D32; }
   .conn-status .dot{ width:8px; height:8px; border-radius:50%; }
   .conn-status.connected .dot{ background:#2A7F6F; }
   .conn-status.disconnected .dot{ background:#C0453E; }
-  .conn-status.demo .dot{ background:#4CAF50; }
   .conn-status button{ font:inherit; background:transparent; border:1px solid currentColor; border-radius:4px; padding:2px 8px; cursor:pointer; }
   .conn-status button:hover{ background:rgba(0,0,0,0.1); }
-  .conn-status .demo-toggle{ font-size:12px; padding:2px 10px; border-radius:999px; background:transparent; border:1px solid currentColor; }
   /* mobile only: reserve the measured three-line height (64px; one line
      is 32px incl. padding) so a long source label wrapping to three lines
      never pushes the stage and tiles down when a watch stops/re-reads.
@@ -219,10 +217,9 @@
 <body>
   <div class="honesty" id="honesty" data-kind="real" role="status" aria-live="polite">Source: <strong id="source-label">Recorded real run — real-run.jsonl</strong></div>
 
-  <div class="conn-status disconnected" id="conn-status" aria-live="polite">
+  <div class="conn-status disconnected" id="conn-status" aria-live="polite" hidden>
     <span class="dot" aria-hidden="true"></span>
-    <span id="conn-status-text">Live server disconnected — <a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/front-door/board_server.py" target="_blank" rel="noopener">Start board_server.py</a> for live nudges & interventions</span>
-  <button class="demo-toggle" id="demo-toggle" aria-pressed="false" title="Try demo mode without server">Demo Mode</button>
+    <span id="conn-status-text"></span>
   </div>
 
   <header class="title">
@@ -387,6 +384,7 @@ function parseRunText(text) {
     if (typeof obj.blocked_by === "string" && obj.blocked_by !== "") { ev.blocked_by = obj.blocked_by; }
     if (typeof obj.cost === "number" && isFinite(obj.cost)) { ev.cost = obj.cost; }
     if (typeof obj.cost_unit === "string" && obj.cost_unit !== "") { ev.cost_unit = obj.cost_unit; }
+    if (typeof obj.title === "string" && obj.title !== "") { ev.title = obj.title; }
     events.push(ev);
   }
   /* v2 fold: order/latest over the whole file, kept for parity with v1. */
@@ -560,7 +558,7 @@ function updateTile(tile, entry) {
   var bubbleText = tile.querySelector(".bubble-text");
   if (entry.say) { bubbleText.textContent = entry.say; bubble.hidden = false; }
   else { bubbleText.textContent = ""; bubble.hidden = true; }
-  tile.querySelector(".now").textContent = entry.task;
+  tile.querySelector(".now").textContent = entry.title || entry.task;
   var ph = tile.querySelector(".phase");
   ph.textContent = entry.phase;
   ph.className = "phase ph-" + entry.phase.toUpperCase().replace(/[^A-Z]/g, "");
@@ -729,7 +727,7 @@ function renderPanel() {
   if (srvLocked()) {
     var conf0 = entry && folded.conflicts ? folded.conflicts[entry.task] : null;
     var sig = JSON.stringify([selected, castIdx,
-      entry ? [entry.task, entry.phase, entry.status, entry.artifact,
+      entry ? [entry.title || entry.task, entry.phase, entry.status, entry.artifact,
                fieldOr(entry, "say"), fieldOr(entry, "waiting_on"),
                fieldOr(entry, "blocked_by"),
                (folded.costs && folded.costs.perAgent[selected]) ? costText(folded.costs.perAgent[selected]) : ""] : null, conf0 || null]);
@@ -743,7 +741,7 @@ function renderPanel() {
   function setField(name, value) {
     panel.querySelector('[data-field="' + name + '"]').textContent = value;
   }
-  setField("now", entry ? entry.task : "—");
+  setField("now", entry ? entry.title || entry.task : "—");
   setField("phase", entry ? entry.phase : "—");
   setField("artifact", entry ? entry.artifact : "—");
   setField("lastLine", fieldOr(entry, "say"));
@@ -1285,7 +1283,7 @@ function srvPanelExtras(entry) {
   if (!box) { return; }
   if (!srvLocked() || !entry || !selected) { box.hidden = true; return; }
   box.hidden = false;
-  if (SRV.formAgent !== selected) {
+  if (SRV.cfg.nudge && SRV.formAgent !== selected) {
     SRV.formAgent = selected;
     document.getElementById("srv-nudge-form").hidden = true;
     document.getElementById("srv-nudge-open").hidden = false;
@@ -1493,24 +1491,13 @@ function srvSendNudge() {
     });
   }
 function updateConnStatus(connected) {
-  var el = document.getElementById("conn-status");
+  var box = document.getElementById("conn-status");
   var text = document.getElementById("conn-status-text");
-  var demoBtn = document.getElementById("demo-toggle");
-  if (!el || !text) { return; }
-  if (connected) {
-    el.className = "conn-status connected";
-    text.textContent = "Live server connected — nudges & interventions enabled";
-    if (demoBtn) { demoBtn.hidden = true; }
-  } else if (el.classList.contains("demo")) {
-    // Demo mode active - keep demo styling
-    el.className = "conn-status demo";
-    text.textContent = "Demo mode — try nudges & interventions (simulated)";
-    if (demoBtn) { demoBtn.hidden = false; demoBtn.setAttribute("aria-pressed", "true"); demoBtn.textContent = "Exit Demo"; }
-  } else {
-    el.className = "conn-status disconnected";
-    text.innerHTML = "Live server disconnected — <a href=\"https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/front-door/board_server.py\" target=\"_blank\" rel=\"noopener\">Start board_server.py</a> for live nudges & interventions";
-    if (demoBtn) { demoBtn.hidden = false; demoBtn.setAttribute("aria-pressed", "false"); demoBtn.textContent = "Demo Mode"; }
-  }
+  if (!box || !text) { return; }
+  box.hidden = false;
+  box.className = "conn-status " + (connected ? "connected" : "disconnected");
+  text.textContent = connected ? "Live: connected to the board server"
+    : "Live connection lost. Restart the board server, then open the new link it prints.";
 }
 
   function srvBuildDom() {
@@ -1544,7 +1531,7 @@ function updateConnStatus(connected) {
   var note = el("div", "", ""); note.id = "srv-note";
   box.appendChild(note);
   var open = el("button", "btn", "Nudge"); open.type = "button"; open.id = "srv-nudge-open";
-  box.appendChild(open);
+  if (SRV.cfg.nudge) { box.appendChild(open); }
   var form = el("form", "", ""); form.id = "srv-nudge-form"; form.hidden = true;
   var lab = el("label", "", "Nudge message"); lab.htmlFor = "srv-nudge-text";
   form.appendChild(lab);
@@ -1555,7 +1542,7 @@ function updateConnStatus(connected) {
   form.appendChild(send);
   var err = el("div", "", ""); err.id = "srv-nudge-error";
   form.appendChild(err);
-  box.appendChild(form);
+  if (SRV.cfg.nudge) { box.appendChild(form); }
   panel.appendChild(box);
     open.addEventListener("click", function () {
       form.hidden = false; open.hidden = true; text.focus();
@@ -1564,7 +1551,7 @@ function updateConnStatus(connected) {
     form.addEventListener("submit", function (e) { e.preventDefault(); srvSendNudge(); });
 
     /* intervention panel */
-    var intBox = el("div", "", ""); intBox.id = "int-panel"; intBox.hidden = true;
+    var intBox = el("div", "", ""); intBox.id = "int-panel";
     var intNote = el("div", "", "Intervene in the live run — pause, redirect, or reassign agents.");
     intBox.appendChild(intNote);
     var intOpen = el("button", "btn", "Intervene"); intOpen.type = "button"; intOpen.id = "int-open";
@@ -1640,7 +1627,7 @@ function updateConnStatus(connected) {
     intForm.appendChild(sendRow);
 
     intBox.appendChild(intForm);
-    panel.appendChild(intBox);
+    if (SRV.cfg.intervene) { panel.appendChild(intBox); }
 
     /* Action change handler */
     actionSel.addEventListener("change", function () {
@@ -1721,56 +1708,6 @@ function srvStart() {
 srvStart();
 window.addEventListener("load", srvStart);
 
-// Demo mode: simulate server connection for UI testing
-(function() {
-  var demoBtn = document.getElementById("demo-toggle");
-  var demoActive = false;
-  
-  if (demoBtn) {
-    demoBtn.addEventListener("click", function() {
-      demoActive = !demoActive;
-      var el = document.getElementById("conn-status");
-      var text = document.getElementById("conn-status-text");
-      
-      if (demoActive) {
-        // Simulate connected state
-        el.className = "conn-status demo";
-        text.textContent = "Demo mode — try nudges & interventions (simulated)";
-        demoBtn.setAttribute("aria-pressed", "true");
-        demoBtn.textContent = "Exit Demo";
-        
-        // Build the server panels (nudge + intervention) as if connected
-        if (typeof srvBuildDom === "function" && !window.SRV) {
-          var cfg = window.__BOARD_SERVER__;
-          if (cfg && typeof cfg.stream === "string") {
-            window.SRV = {
-              active: true, cfg: cfg, es: null, timer: null, connected: true, lost: false,
-              lastSeen: {}, nudges: {}, silent: {}, lastUpdate: null, formAgent: null,
-              threshold: (typeof cfg.silenceDefault === "number" && cfg.silenceDefault >= 10) ? cfg.silenceDefault : 120
-            };
-            srvBuildDom();
-            // Simulate silence evaluation
-            if (typeof srvEvaluateSilence === "function") {
-              window.SRV.timer = setInterval(srvEvaluateSilence, 1000);
-            }
-          }
-        }
-      } else {
-        // Exit demo mode
-        if (window.SRV) {
-          if (window.SRV.timer) { clearInterval(window.SRV.timer); }
-          window.SRV.active = false;
-          window.SRV = null;
-        }
-        var box = document.getElementById("srv-panel");
-        if (box) { box.hidden = true; }
-        var meta = document.getElementById("watch-meta");
-        if (meta) { meta.replaceChildren(); meta.style.visibility = "hidden"; }
-        updateConnStatus(false);
-      }
-    });
-  }
-})();
 </script>
 </body>
 </html>
