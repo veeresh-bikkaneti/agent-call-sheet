@@ -13,10 +13,11 @@ const utf8Length = (s) => {
 };
 
 export function createDeck() {
-  let seats, titles;
+  let seats, titles, asked;
   const reset = () => {
     seats = new Map();
     titles = new Map();
+    asked = new Map();
   };
   reset();
 
@@ -24,6 +25,8 @@ export function createDeck() {
     let o;
     try { o = JSON.parse(raw); } catch { return; }
     if (!o || typeof o.agent !== "string" || typeof o.status !== "string") return;
+    if (o.status === "waiting" && o.tool) asked.set(o.agent, o.tool);
+    else asked.delete(o.agent);
     if (typeof o.seat === "string" && o.seat_title) titles.set(o.seat, String(o.seat_title));
     if (o.agent === "main") return;
     if (o.title) titles.set(o.agent, String(o.title));
@@ -47,6 +50,11 @@ export function createDeck() {
       const done = text.slice(0, end + 1);
       for (const raw of done.split("\n")) if (raw.trim()) addLine(raw);
       return utf8Length(done);
+    },
+    // The agent (by the engine's id; none for the main loop) waiting on the person for `tool`.
+    waiting(agentId, tool) {
+      const tail = agentId && `-${agentId.slice(0, 8)}`;
+      return [...asked].find(([agent, t]) => t === tool && (tail ? agent.endsWith(tail) : agent === "main"))?.[0];
     },
     view: () => [...seats.values()].map((s) => ({ ...s, title: titles.get(s.seat) ?? "" })),
   };

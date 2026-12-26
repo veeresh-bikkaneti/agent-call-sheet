@@ -4,6 +4,8 @@ The board shows a crew at work in your browser: who holds which task, what they 
 
 In Claude Code, install the [`call-sheet-live` plugin](../../mods/call-sheet-live/README.md) and run `/call-sheet-live:call-sheet-board`. The rest of this page is for running the board by hand.
 
+The plugin's deck and board show only what the plugin recorded itself. A `crew-run.jsonl` that your coordinator writes appears only when you point the board at it by hand, as below. The board refuses a run file that is a symlink.
+
 ## Start it
 
 You need Python 3.8 or newer and nothing else.

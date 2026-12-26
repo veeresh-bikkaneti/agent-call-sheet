@@ -81,7 +81,10 @@ export function buildLines(event, payload, extra = {}, now = new Date()) {
     const why = text(payload.error);
     out = [line(who, "FAILED", "running", `${step} ${payload.is_interrupt ? "was interrupted" : "failed"}${why ? `: ${why}` : ""}`, at)];
   } else if (event === "PermissionRequest" && tool) {
-    out = [line(who, "PERMISSION", "waiting", `needs your permission: ${step}`, { ...at, waiting_on: "you" })];
+    out = [line(who, "PERMISSION", "waiting", `needs your permission: ${step}`, { ...at, waiting_on: "you", tool })];
+  } else if (event === "ToolRun" && tool) {
+    // Sent by the hooks module when an approved call starts; no command hook fires then.
+    out = [line(who, "RESUMED", "running", `running ${tool}`, at)];
   } else if (event === "Stop") {
     out = [line(MAIN, "TURN", "done", "turn complete")];
   }

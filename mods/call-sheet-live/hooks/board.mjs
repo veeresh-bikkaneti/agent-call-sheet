@@ -33,11 +33,21 @@ const start = (python) => new Promise((done) => {
   });
 });
 
+function ready() {
+  try {
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+    closeSync(openSync(file, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0), 0o600));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 if (!file) {
   console.log("The board could not start: Claude Code did not give this command a session id.");
+} else if (!ready()) {
+  console.log(`The board could not start: ${file} cannot be opened safely.`);
 } else {
-  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  closeSync(openSync(file, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | (constants.O_NOFOLLOW ?? 0), 0o600));
   let link;
   for (const python of ["python3", "python"]) if ((link ??= await start(python))) break;
   console.log(link

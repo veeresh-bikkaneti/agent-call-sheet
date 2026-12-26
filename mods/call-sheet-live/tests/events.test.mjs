@@ -106,6 +106,20 @@ test("closeOpen ends only what was left open", () => {
   assert.deepEqual(closeOpen(text + serialize(closed)), []);
 });
 
+test("an approved call ends the wait", () => {
+  const l = one("ToolRun", { ...SEAT, tool_name: "Bash" });
+  assert.deepEqual([l.agent, l.phase, l.status, l.say, l.waiting_on], ["reviewer-abcd1234", "RESUMED", "running", "running Bash", ""]);
+});
+
+test("the less tidy credential forms are masked too", () => {
+  const cases = [["SECRET_KEY=django-zz9", "zz9"], ["PRIVATE_KEY=abcdef012345", "abcdef"], ["DB_PASS=hunter2", "hunter2"],
+    ["login --password hunter2 now", "hunter2"], ["curl -u admin:hunter2 http://x", "hunter2"], ["Authorization: token 0123456789abcdef", "0123456789"],
+    ["ya29." + "a0AfH6SMBxyzxyz", "a0AfH6"], ["SG." + "abcdefgh12345678.ijklmnop", "abcdefgh"], ["whsec_" + "abcdefgh12345678", "abcdefgh"],
+    ["https://hooks.slack.com/services/" + "T000/B000/XXXXsecretXXXX", "XXXXsecret"], ["AccountKey=Zm9vYmFy;x", "Zm9v"], ["redis://:pa55word@host", "pa55word"]];
+  for (const [text, secret] of cases) assert.ok(!redact(text).includes(secret), text.slice(0, 12));
+  for (const plain of ["git push -u origin main", "docker run -it img", "Fix the keyboard: handler", "bypass: none"]) assert.equal(redact(plain), plain);
+});
+
 test("common credential shapes are masked, ordinary text is not", () => {
   const fake = [["sk", "ant-api03-abcdefgh12345678"].join("-"), "ghp" + "_abcdefghijklmnop1234", "AKIA" + "ABCDEFGHIJKLMNOP", "Bearer abcdefgh.12345678",
     "password: hunter2hunter2", 'API_KEY="abc def"', "postgres://u:pa55word@db/x", "-----BEGIN PRIVATE KEY-----\nabc"];

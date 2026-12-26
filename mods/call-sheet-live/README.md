@@ -17,6 +17,10 @@ Call sheet · 1 waiting for you · 1 working · 1 done
 
 The list appears above the prompt as soon as Claude starts a subagent. It needs Node on your PATH; the browser board also needs Python 3.8 or newer.
 
+## Upgrading from 0.1
+
+The plugin no longer reads `crew-run.jsonl` from your project, or the `runFile` option: a repository could ship that file and fake the status. If your coordinator writes `crew-run.jsonl`, the list above the prompt and `/call-sheet-live:call-sheet-board` will not show it. Start the board on it by hand, as in [the live board guide](../../features/docs/live-debugger.md). `/call-sheet-reset` is gone because each session now has its own file.
+
 ## The board
 
 `/call-sheet-live:call-sheet-board` opens this session's board and prints a link. It runs on your computer only, the link carries a random access token, and it stops 10 minutes after you close the page.
@@ -35,6 +39,7 @@ To keep the start of prompts, final messages and errors too, turn on **Keep mess
 
 ## Limits
 
+- "Waiting for you" clears when the approved call starts, which needs hooks modules. Without them it clears when the call finishes.
 - "Tokens" is the size of the agent's last model call, context included, which is how Claude Code reports a finished agent. It is not a bill.
 - Task names and token counts come from files Claude Code keeps beside its transcript. Their layout is not documented. If it changes, those two disappear and the rest still works.
 - The list needs a Claude Code version that runs hooks modules. Without that, recording and the board still work.

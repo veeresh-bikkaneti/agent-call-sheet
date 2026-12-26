@@ -109,10 +109,23 @@ def parse_ts(value):
     return stamp
 
 
+def open_run(path, flags):
+    """Open a run file, never through a symlink: one in a project could point anywhere."""
+    if os.path.islink(path):  # platforms without O_NOFOLLOW
+        raise OSError(f"{path} is a symlink")
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    return os.open(path, flags, 0o600)
+
+
+def read_run(path):
+    with os.fdopen(open_run(path, os.O_RDONLY), "rb") as handle:
+        return handle.read()
+
+
 def read_complete_lines(run_file):
     """The run file's complete lines (up to the last newline), as text."""
     try:
-        data = Path(run_file).read_bytes()
+        data = read_run(run_file)
     except OSError:
         return []
     if not data:
@@ -411,7 +424,8 @@ def validate_intervention(obj):
 def append_line(run_file, stored):
     """Append exactly one line: one write under the lock."""
     line_text = json.dumps(stored, ensure_ascii=False)
-    with open(run_file, "a", encoding="utf-8", newline="\n") as handle:
+    fd = open_run(run_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+    with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as handle:
         handle.write(line_text + "\n")
         handle.flush()
         os.fsync(handle.fileno())  # 201 means recorded: durable first
@@ -582,7 +596,7 @@ class BoardHandler(BaseHTTPRequestHandler):
             offset, ready, quiet_since = 0, False, time.monotonic()
             while True:
                 try:
-                    with open(run_file, "rb") as handle:
+                    with os.fdopen(open_run(run_file, os.O_RDONLY), "rb") as handle:
                         if os.fstat(handle.fileno()).st_size < offset:
                             break  # replaced: the board reconnects and rebuilds
                         handle.seek(offset)
@@ -632,7 +646,10 @@ class BoardHandler(BaseHTTPRequestHandler):
             if target is None:
                 self._error(404, "not found")
                 return
-            self._serve_file(target, "application/x-ndjson; charset=utf-8")
+            try:
+                self._send(200, read_run(target), "application/x-ndjson; charset=utf-8")
+            except OSError:
+                self._error(404, "not found")
         elif path == "/state":
             with append_lock:
                 payload = fold_state(cfg["run_file"], cfg["silence"])
@@ -840,9 +857,11 @@ def main():
     for candidate in [args.run_file, *args.extra_run]:
         run_map.setdefault(Path(candidate).name, str(Path(candidate)))
 
+    for path in run_map.values():
+        if os.path.islink(path):
+            parser.error(f"{path} is a symlink; point --run-file at the file itself")
     try:  # the run file exists from the start, even before line one
-        with open(run_file, "a", encoding="utf-8"):
-            pass
+        os.close(open_run(run_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT))
     except OSError:
         pass
 

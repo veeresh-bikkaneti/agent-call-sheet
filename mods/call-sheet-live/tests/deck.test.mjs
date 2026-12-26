@@ -21,6 +21,17 @@ test("the deck says what each seat was asked, what it is doing, and who needs th
   ]);
 });
 
+test("the deck can tell which call an agent is waiting on", () => {
+  const d = createDeck();
+  d.consume(at(0, "SubagentStart", A) + at(1, "PermissionRequest", { ...A, tool_name: "Bash" }) + at(1, "PermissionRequest", { tool_name: "Edit" }));
+  assert.equal(d.waiting("aa11", "Bash"), "builder-aa11");
+  assert.equal(d.waiting("aa11", "Read"), undefined);
+  assert.equal(d.waiting(undefined, "Edit"), "main");
+  d.consume(at(2, "ToolRun", { ...A, tool_name: "Bash" }));
+  assert.equal(d.waiting("aa11", "Bash"), undefined);
+  assert.deepEqual(deckRows(d.view(), T0 + 3000)[0], "Call sheet · 1 working");
+});
+
 test("finished seats fold away after a while; nothing recorded draws nothing", () => {
   const seats = fold(at(0, "SubagentStart", A) + at(1, "SubagentStop", A));
   assert.equal(deckRows(seats, T0 + 5000).length, 2);

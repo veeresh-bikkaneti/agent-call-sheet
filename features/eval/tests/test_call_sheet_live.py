@@ -100,6 +100,24 @@ def test_task_and_tokens_come_from_the_agents_own_files():
         assert (row["title"], row["cost"], row["cost_unit"]) == ("Build the page", 132, "tokens")
 
 
+def test_board_server_refuses_a_symlinked_run_file():
+    from board_server import append_line, read_complete_lines
+    with tempfile.TemporaryDirectory() as d:
+        victim, link = Path(d) / "victim", Path(d) / "link.jsonl"
+        victim.write_text("private\n")
+        link.symlink_to(victim)
+        r = subprocess.run([sys.executable, str(MOD / "board" / "board_server.py"), "--run-file", str(link), "--port", "0"],
+                           capture_output=True, text=True, timeout=10)
+        assert r.returncode != 0 and "symlink" in r.stderr, r
+        assert read_complete_lines(link) == []  # swapped in after start: not read
+        try:
+            append_line(str(link), {"a": 1})
+            raise AssertionError("wrote through a symlink")
+        except OSError:
+            pass
+        assert victim.read_text() == "private\n"
+
+
 def test_board_command_serves_live_lines_only_with_the_token():
     with tempfile.TemporaryDirectory() as d:
         run = hook(d, "SubagentStart", B1)
