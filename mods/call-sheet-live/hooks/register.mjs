@@ -31,7 +31,11 @@ function note($, state, fields) {
 async function recipient($, to) {
   if (to === MAIN) return MAIN;
   const agents = await $.agent.list();
-  return agents.find((a) => a.id === to || a.name === to || a.teammateId === to)?.id ?? null;
+  const named = agents.filter((a) => a.id === to || a.name === to || a.teammateId === to);
+  // Two agents can share a name: take the only live one, or draw no link.
+  const live = named.filter(isActive);
+  const found = live.length ? live : named;
+  return found.length === 1 ? found[0].id : null;
 }
 
 async function refresh($, state) {
@@ -74,7 +78,9 @@ async function send($, state) {
   let pending = null;
   await update($, view, (v) => {
     pending = v.pending;
-    return { ...v, pending: null, notice: pending ? "Sending…" : v.notice };
+    // With nothing pending, say so, unless the first press is still sending.
+    const idle = v.notice === "Sending…" ? v.notice : "Nothing to send.";
+    return { ...v, pending: null, notice: pending ? "Sending…" : idle };
   });
   if (!pending) return;
   let agent;

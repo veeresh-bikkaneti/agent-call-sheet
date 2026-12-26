@@ -68,3 +68,11 @@ test('an agent that finished since the preview needs a second confirmation', asy
   expect(stored().pending.finished).toBe(true)
   expect(stored().notice).toContain('resume')
 })
+
+test('sending again after a nudge went out says there is nothing to send', async ($, on) => {
+  const { sent, stored } = await pressSend($, on, 'running', 1)
+  await $.command.run({ command: 'nudge', args: 'send', origin: { kind: 'composer' }, presentation: { isFullscreen: true } as any })
+
+  expect(sent.length).toBe(1)
+  expect(stored().notice).toBe('Nothing to send.')
+})
