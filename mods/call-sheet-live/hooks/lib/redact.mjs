@@ -8,29 +8,35 @@ const SHAPES = [
   /\bya29\.[\w-]{8,}|\bSG\.[\w-]{8,}\.[\w-]+|\bwhsec_\w{8,}/g,
   /https:\/\/hooks\.slack\.com\/services\/[\w/-]+/g,
 ];
-// Any name that might hold a credential. isCredential() then decides from its words.
-const NAMED = /\b([\w-]*(?:pass|pwd|secret|token|credential|(?:api|access|private|account)[-_]?key)[\w-]*)(["']?\s*[:=]\s*)("[^"]*"?|'[^']*'?|[^\s,;]+)/gi;
-const COUNTING = /^(max|min|num|count|total|limit|used|input|output|budget)$/;
+// Broad on purpose: hiding a word too many is the safer mistake.
+const CREDENTIAL = /password|passwd|passphrase|passcode|passkey|secret|token|credential|(?:api|access|account|private)[-_]?key|[-_](?:pass|pwd)(?![a-z])/i;
+// Names that only look like credentials.
+const PLAIN = /^(?:(?:max|min|total|input|output|num)[-_])?tokens$|(?:^|[-_])token[-_](?:count|limit|type)$|^tokenizer$|^secretary$/i;
+// The lookbehind makes a name start only once, so a long run of them stays linear.
+const NAME = /(?<![\w-])([\w-]+)["']?\s*[:=]\s*/g;
+const VALUE = /"[^"]*"?|'[^']*'?|[^\s,;]+/y;
 
-function isCredential(name, value) {
-  const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-    .map((w) => w.replace(/\d+$/, ""));
-  // "PASS: 7" is a test result; "DB_PASS" is a password.
-  const named = words.some((w, i) => /(password|passwd|pwd|secret|token|credential)s?$/.test(w) || (i > 0 && w === "pass"))
-    || /(api|access|private|account|secret)key/.test(words.join(""));
-  // "max_tokens: 4096" is a measure, not a secret.
-  const measure = /^["']?\d+["']?$/.test(value) && words.some((w) => w === "tokens" || COUNTING.test(w));
-  return named && !measure;
+function maskNamed(text) {
+  let out = "";
+  let done = 0;
+  for (const m of text.matchAll(NAME)) {
+    const start = m.index + m[0].length;
+    if (start < done || !CREDENTIAL.test(m[1]) || PLAIN.test(m[1])) continue;
+    VALUE.lastIndex = start;
+    const value = VALUE.exec(text)?.[0];
+    // "token: password: x" - the value is another name; its own turn masks x.
+    if (!value || /^[\w-]+[:=]$/.test(value)) continue;
+    out += `${text.slice(done, start)}[redacted]`;
+    done = start + value.length;
+  }
+  return out + text.slice(done);
 }
-
-// A name that is left alone may still have a credential inside its value (a=1&token=x).
-const maskNamed = (text) =>
-  text.replace(NAMED, (_, name, sep, value) => name + sep + (isCredential(name, value) ? "[redacted]" : maskNamed(value)));
 const BEARER = /\b(Bearer|Basic)\s+[\w.~+/=-]{8,}/gi;
 const AUTH_HEADER = /\b(Authorization["']?\s*:\s*["']?token)\s+[\w.~+/=-]{8,}/gi;
 const FLAG = /(--(?:password|passwd|token|secret|api-key)[= ]\s*)(?:"[^"]*"?|'[^']*'?|[^\s,;]+)/gi;
 // Only after curl: other commands use -u a:b for things that are not passwords.
-const CURL = /\bcurl\b(?:\\\r?\n|[^\n])*/g;
+// One command: a pipe or ; ends it, unless it is inside quotes.
+const CURL = /\bcurl\b(?:\\\r?\n|"[^"\n]*"|'[^'\n]*'|[^\n|;&"'])*/g;
 const USER_PASS = /(\s(?:-[a-zA-Z]*u|--user)(?:\s|=|\\\r?\n)*["']?[^\s"':]+:)(?:"[^"]*"?|'[^']*'?|[^\s"']+)/g;
 const URL_AUTH = /(\/\/[^\s/:@]*:)[^\s/@]+@/g;
 

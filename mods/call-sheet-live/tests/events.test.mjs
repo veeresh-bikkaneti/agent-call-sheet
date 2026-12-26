@@ -143,6 +143,22 @@ test("credential names are masked however they are written", () => {
   for (const plain of ["tokens: 500", "API_TOKEN_LIMIT=100", "PASS: 7 pages", "pass: 3"]) assert.equal(redact(plain), plain);
 });
 
+test("run-together and stacked names are masked, and other commands are left alone", () => {
+  const v = ["48", "21", "39", "77"].join("");
+  for (const text of [`SSH_PASSPHRASE=${v}`, `db_passcode: ${v}`, `passkey=${v}`, `_pass=${v}`, `PASSWORDFILE=${v}`, `passwordHash=${v}`,
+    `passwordvalue=${v}`, `input_password=${v}`, `bypass: password: ${v}`, `pass: token: ${v}`, `compass: DB_PASSWORD = ${v}`, `tokens: secret: ${v}`])
+    assert.ok(!redact(text).includes(v), text.slice(0, 18));
+  for (const plain of ["curl -s x | docker run -u 1000:1000 img", "max_tokens=None", "token_type: bearer", "tokenizer = load()"]) assert.equal(redact(plain), plain);
+});
+
+test("no input makes masking slow or overflow", () => {
+  for (const unit of ["pass=", "pass:", "compass=", "pass-", "token-", "token=", "a-", "curl ", "curl -u ", "\\\n", "eyJ-", "//a:", " -x"]) {
+    const started = Date.now();
+    redact(unit.repeat(Math.ceil(20000 / unit.length)));
+    assert.ok(Date.now() - started < 1000, JSON.stringify(unit));
+  }
+});
+
 test("common credential shapes are masked, ordinary text is not", () => {
   const fake = [["sk", "ant-api03-abcdefgh12345678"].join("-"), "ghp" + "_abcdefghijklmnop1234", "AKIA" + "ABCDEFGHIJKLMNOP", "Bearer abcdefgh.12345678",
     "password: hunter2hunter2", 'API_KEY="abc def"', "postgres://u:pa55word@db/x", "-----BEGIN PRIVATE KEY-----\nabc"];
