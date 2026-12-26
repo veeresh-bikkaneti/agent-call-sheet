@@ -132,6 +132,17 @@ test("masking leaves ordinary text alone and catches curl and JSON forms", () =>
     `"Authorization": "token ${v}"`, `AWS_SECRET_ACCESS_KEY=${v}`, `SECRET_KEY_BASE=${v}`]) assert.ok(!redact(text).includes(v), text.slice(0, 14));
 });
 
+test("credential names are masked however they are written", () => {
+  // Made-up value, assembled so scanners do not read it as a leak.
+  const v = ["zz", "not", "real"].join("-");
+  for (const text of [`DB_PASSWORD_PROD=${v}`, `TOKEN_PROD=${v}`, `PASSWORD1=${v}`, `secretKey: ${v}`, `client_secrets=${v}`,
+    `API_TOKENS=${v}`, `password_hash=${v}`, `PGPASSWORD=${v}`, `authToken: "${v}"`, `SECRETKEY=${v}`, `apiKeyProd=${v}`,
+    `max_tokens=5&token=${v}`, `curl \\\n -u alice:${v} http://x`, `curl -su alice:${v}`, `curl -u alice:"${v}"`,
+    `curl "http://x?a=1&b=2" -u alice:${v}`]) assert.ok(!redact(text).includes(v), text.slice(0, 16));
+  assert.equal(redact("DB_PASS=12345"), "DB_PASS=[redacted]");
+  for (const plain of ["tokens: 500", "API_TOKEN_LIMIT=100", "PASS: 7 pages", "pass: 3"]) assert.equal(redact(plain), plain);
+});
+
 test("common credential shapes are masked, ordinary text is not", () => {
   const fake = [["sk", "ant-api03-abcdefgh12345678"].join("-"), "ghp" + "_abcdefghijklmnop1234", "AKIA" + "ABCDEFGHIJKLMNOP", "Bearer abcdefgh.12345678",
     "password: hunter2hunter2", 'API_KEY="abc def"', "postgres://u:pa55word@db/x", "-----BEGIN PRIVATE KEY-----\nabc"];
