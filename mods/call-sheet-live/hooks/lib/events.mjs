@@ -24,6 +24,8 @@ const line = (agent, task, phase, status, say, waiting_on = "", artifact = "-") 
   waiting_on,
 });
 
+// A running line claims its task until the same agent's done line, and two agents claiming one
+// task is a data error on the board. So a seat's task is its own seat name, and main's is "turn".
 export function buildLines(event, payload, now = new Date()) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return [];
   const ts = now.toISOString();
@@ -35,15 +37,15 @@ export function buildLines(event, payload, now = new Date()) {
   if (event === "SubagentStart") {
     const seat = seatOf(payload);
     out = [
-      line(MAIN, "handoff", "HANDOFF", "running", `handoff to ${seat}`, seat),
-      line(seat, clean(payload.agent_type, 48), "SUBAGENT", "running", "started"),
+      line(MAIN, "turn", "HANDOFF", "running", `handoff to ${seat}`, seat),
+      line(seat, seat, "SUBAGENT", "running", "started"),
     ];
   } else if (event === "SubagentStop") {
     const seat = seatOf(payload);
     const summary = clean(payload.last_assistant_message, 280) || "finished";
     out = [
-      line(seat, clean(payload.agent_type, 48), "SUBAGENT", "done", summary),
-      line(MAIN, "handoff", "HANDOFF", "running", `result from ${seat}`),
+      line(seat, seat, "SUBAGENT", "done", summary),
+      line(MAIN, "turn", "HANDOFF", "running", `result from ${seat}`),
     ];
   } else if (event === "PostToolUse") {
     const tool = clean(payload.tool_name, 60);
@@ -51,7 +53,7 @@ export function buildLines(event, payload, now = new Date()) {
     const input = payload.tool_input && typeof payload.tool_input === "object" ? payload.tool_input : {};
     const target = clean(input.file_path ?? input.path ?? "", 160);
     const agent = payload.agent_id ? seatOf(payload) : MAIN;
-    out = [line(agent, tool, "STEP", "running", target ? `${tool} ${target}` : tool, "", target || "-")];
+    out = [line(agent, agent === MAIN ? "turn" : agent, "STEP", "running", target ? `${tool} ${target}` : tool, "", target || "-")];
   } else if (event === "Stop") {
     out = [line(MAIN, "turn", "TURN", "done", "turn complete")];
   } else {

@@ -9,7 +9,7 @@ test("SubagentStart records parent->child handoff with seat and role", () => {
   assert.equal(parent.agent, "main");
   assert.equal(parent.waiting_on, "reviewer-abcd1234");
   assert.equal(child.agent, "reviewer-abcd1234");
-  assert.equal(child.task, "reviewer");
+  assert.equal(child.task, "reviewer-abcd1234");
   assert.equal(child.status, "running");
 });
 
@@ -61,4 +61,25 @@ test("every line fills the board client's required fields with non-empty strings
   for (const [e, p] of evs)
     for (const l of buildLines(e, p))
       for (const f of ["agent", "task", "phase", "status", "artifact"]) assert.ok(typeof l[f] === "string" && l[f] !== "", `${e}.${f}`);
+});
+
+test("parallel seats of one type never hold the same task, and every claim is released", () => {
+  // The board's claim fold (status-contract v3): running claims a task, the same agent's done releases it.
+  const a = { agent_type: "Explore", agent_id: "aaaaaaaa1" };
+  const b = { agent_type: "Explore", agent_id: "bbbbbbbb1" };
+  const step = { tool_name: "Read", tool_input: { file_path: "/x" } };
+  const claims = new Map();
+  const run = (event, p) => {
+    for (const l of buildLines(event, p, NOW)) {
+      const held = claims.get(l.task) ?? new Set();
+      if (l.status === "running") held.add(l.agent);
+      else held.delete(l.agent);
+      claims.set(l.task, held);
+      assert.ok(held.size <= 1, `${l.task} is held by ${[...held]}`);
+    }
+  };
+  run("SubagentStart", a); run("SubagentStart", b);
+  run("PostToolUse", { ...step, ...a }); run("PostToolUse", { ...step, ...b }); run("PostToolUse", step);
+  run("SubagentStop", a); run("SubagentStop", b); run("Stop", {});
+  assert.deepEqual([...claims].filter(([, h]) => h.size).map(([t]) => t), []);
 });
