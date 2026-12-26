@@ -151,10 +151,17 @@ test("run-together and stacked names are masked, and other commands are left alo
   for (const plain of ["curl -s x | docker run -u 1000:1000 img", "max_tokens=None", "token_type: bearer", "tokenizer = load()"]) assert.equal(redact(plain), plain);
 });
 
+test("encoded values, odd spellings and curl with quoted data stay masked", () => {
+  const v = ["c2Vj", "cmV0", "dmFs", "dWU="].join("");
+  for (const text of [`password: ${v}`, `API_KEY=${v}`, `db_passwort=${v}`, `db_passValue=${v}`, `token_type=${v}`, `API_TOKEN_LIMIT=${v}`,
+    `curl -d "{\\"a\\":\\"x;y\\"}" -u bob:${v} x`, `curl -d 'one\ntwo' -u bob:${v} x`, `curl -d 'it'\\''s' -u bob:${v} x`, `curl http://x?a=1&b=2 -u bob:${v}`])
+    assert.ok(!redact(text).includes(v), text.slice(0, 20));
+});
+
 test("no input makes masking slow or overflow", () => {
-  for (const unit of ["pass=", "pass:", "compass=", "pass-", "token-", "token=", "a-", "curl ", "curl -u ", "\\\n", "eyJ-", "//a:", " -x"]) {
+  for (const unit of ["pass=", "pass:", "compass=", "pass-", "token-", "token=", "a-", "curl ", "curl -u ", "\\\n", "eyJ-", "//a:", " -x", "u", "curl -uu"]) {
     const started = Date.now();
-    redact(unit.repeat(Math.ceil(20000 / unit.length)));
+    redact("curl -" + unit.repeat(Math.ceil(20000 / unit.length)));
     assert.ok(Date.now() - started < 1000, JSON.stringify(unit));
   }
 });
