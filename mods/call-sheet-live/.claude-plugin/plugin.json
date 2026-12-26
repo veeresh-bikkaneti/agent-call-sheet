@@ -1,17 +1,8 @@
 {
   "name": "call-sheet-live",
-  "version": "0.1.0",
-  "description": "Records subagent lifecycle, handoffs and tool steps to crew-run.jsonl for the live debugger board",
+  "version": "0.3.0",
+  "description": "See which subagent is doing what, how long it has been quiet, and nudge it yourself",
   "license": "Apache-2.0",
-  "author": {
-    "name": "veeresh-bikkaneti"
-  },
-  "types": "./types/index.d.ts",
-  "userConfig": {
-    "runFile": {
-      "type": "string",
-      "title": "Run file",
-      "description": "Absolute path of the run file. The hooks write it and the deck reads it. Empty means crew-run.jsonl in the project folder."
-    }
-  }
+  "author": { "name": "veeresh-bikkaneti" },
+  "types": "./types/index.d.ts"
 }

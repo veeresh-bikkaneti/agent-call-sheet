@@ -422,6 +422,22 @@ def test_beginner_guide_exists():
     print("BEGINNER-GUIDE.md exists and has key sections")
 
 
+def test_eval_harness_authenticates_upstream_fetch():
+    """fetch_tree sends GITHUB_TOKEN when set (anonymous calls hit the shared rate limit on CI) and nothing otherwise."""
+    import io, os
+    from unittest import mock
+    sys.path.insert(0, str(Path(__file__).parent.parent / "eval"))
+    import run_evals
+    for token, expected in (("t0k", "Bearer t0k"), ("", None)):
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": token}), \
+             mock.patch.object(run_evals.urllib.request, "urlopen", return_value=io.BytesIO(b'{"tree": []}')) as urlopen:
+            run_evals.fetch_tree("o/r", "abc")
+        req = urlopen.call_args[0][0]
+        assert req.get_header("Authorization") == expected
+        assert "Authorization" not in req.headers  # must not follow a redirect to another host
+    print("eval harness authenticates upstream fetches when a token is set")
+
+
 def test_eval_harness_runs():
     """Test eval harness runs without error (smoke test)."""
     result = subprocess.run([
@@ -460,6 +476,7 @@ if __name__ == "__main__":
     test_fold_state()
     test_parse_ts()
     test_beginner_guide_exists()
+    test_eval_harness_authenticates_upstream_fetch()
     test_eval_harness_runs()
 
     print("\nAll unit tests passed!")

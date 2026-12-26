@@ -30,7 +30,7 @@ features/paperclip-bridge/  Layer 3: bootstrap.py
 features/live-debugger/     Live crew board, its server, and two bundled runs
 features/eval/              Eval harness and tests (run in CI)
 features/site/              Source of the project site
-mods/call-sheet-live/       Claude Code plugin: records subagent activity and shows it above the prompt
+mods/call-sheet-live/       Claude Code plugin: which subagent is doing what, how long it has been quiet, and a nudge you send
 ```
 
 ### The packs

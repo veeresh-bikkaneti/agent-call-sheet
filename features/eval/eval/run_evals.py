@@ -113,6 +113,9 @@ def fetch_tree(repo, pin):
     req = urllib.request.Request(url, headers={
         "Accept": "application/vnd.github+json",
         "User-Agent": "agent-call-sheet-eval-harness"})
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:  # anonymous calls share a low per-IP limit; unredirected keeps the token on this host
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=60) as r:
         d = json.load(r)
     if d.get("truncated"):
