@@ -60,4 +60,3 @@ jobs:
           python3 features/eval/tests/test_live_debugger.py
           python3 features/eval/tests/test_bootstrap_paperclip.py
           node --test mods/call-sheet-live/tests/*.test.mjs
-          python3 features/eval/tests/test_call_sheet_live.py

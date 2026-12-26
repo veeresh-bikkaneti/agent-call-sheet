@@ -272,7 +272,7 @@ def check_xref(contract_text, orch_text):
 def main():
     rows = load_rows()
     inc = [r for r in rows if r["distribution"] == "include"]
-    board_text = open(os.path.join(ROOT, "mods/call-sheet-live/board/board.html"), encoding="utf-8").read()
+    board_text = open(os.path.join(ROOT, "features/live-debugger/board.html"), encoding="utf-8").read()
     tmp = tempfile.mkdtemp(prefix="acs-eval-")
 
     # ----- Tier 1: local integrity -----

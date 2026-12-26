@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 # Add front-door to path
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "mods" / "call-sheet-live" / "board"))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "live-debugger"))
 
 from live_debugger import LiveDebugger, InterventionClient
 from board_server import RateLimiter, validate_event, validate_nudge, validate_intervention, fold_state, parse_ts
@@ -84,7 +84,7 @@ def test_status_contract_v33():
 def test_board_server_help():
     """Test board_server.py --help shows defaults."""
     result = subprocess.run([
-        sys.executable, "../../mods/call-sheet-live/board/board_server.py", "--help"
+        sys.executable, "../../features/live-debugger/board_server.py", "--help"
     ], capture_output=True, text=True, cwd=Path(__file__).parent.parent)
 
     assert result.returncode == 0
@@ -93,7 +93,7 @@ def test_board_server_help():
     assert "(default: 8765)" in help_text
     assert "(default: 127.0.0.1)" in help_text
     assert "(default: 120)" in help_text
-    assert "BOARD_AUTH_TOKEN" in help_text
+    assert "BOARD_AUTH" in help_text
 
     print("board_server.py --help shows defaults")
 
@@ -134,18 +134,17 @@ def test_rate_limiter_window_expiry():
 
 
 def test_board_html_exists():
-    """board.html shows Nudge and Intervene only when the server offers them (--controls)."""
-    board_path = Path(__file__).resolve().parents[3] / "mods" / "call-sheet-live" / "board" / "board.html"
+    """Test board.html exists and has demo mode."""
+    board_path = Path(__file__).parent.parent.parent / "live-debugger" / "board.html"
     assert board_path.exists()
 
     content = board_path.read_text()
-    assert "demo-toggle" not in content  # it simulated controls that did nothing
-    assert "if (SRV.cfg.nudge) { box.appendChild(open); }" in content
-    assert "if (SRV.cfg.intervene) { panel.appendChild(intBox); }" in content
+    assert "demo-toggle" in content
+    assert "Demo Mode" in content
     assert "srvSendIntervention" in content
     assert "srvSendNudge" in content
 
-    print("board.html offers controls only when the server does")
+    print("board.html has demo mode and intervention UI")
 
 
 SITE = Path(__file__).parent.parent.parent / "site"

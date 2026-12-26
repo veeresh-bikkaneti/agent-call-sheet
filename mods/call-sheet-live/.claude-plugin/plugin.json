@@ -1,18 +1,8 @@
 {
   "name": "call-sheet-live",
-  "version": "0.2.0",
-  "description": "See what each Claude Code subagent was asked to do, what it is doing now, and when it needs you",
+  "version": "0.3.0",
+  "description": "See which subagent is doing what, how long it has been quiet, and nudge it yourself",
   "license": "Apache-2.0",
-  "author": {
-    "name": "veeresh-bikkaneti"
-  },
-  "types": "./types/index.d.ts",
-  "userConfig": {
-    "recordMessages": {
-      "type": "boolean",
-      "title": "Keep message text",
-      "description": "Also store the start of each subagent's prompt, final message and error text. Common credential shapes are masked, but not every secret can be recognised.",
-      "default": false
-    }
-  }
+  "author": { "name": "veeresh-bikkaneti" },
+  "types": "./types/index.d.ts"
 }

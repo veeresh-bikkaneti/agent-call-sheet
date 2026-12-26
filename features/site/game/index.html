@@ -189,12 +189,12 @@
 <p class="q-num">Quest 7 of 7</p>
 <h3>Watch a crew work on the live board</h3>
 <p>The board is a small server on your own machine that watches a run file. Try it with the sample run, then with your own.</p>
-<div class="cmd"><pre><code>python3 mods/call-sheet-live/board/board_server.py --run-file mods/call-sheet-live/board/sample-run.jsonl</code></pre></div>
-<div class="cmd"><pre><code>python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl</code></pre></div>
-<div class="cmd"><pre><code>python3 mods/call-sheet-live/board/live_debugger.py --run-file demo-run.jsonl</code></pre></div>
-<div class="cmd"><pre><code>curl -H "Authorization: Bearer TOKEN" http://127.0.0.1:8765/state</code></pre></div>
-<div class="cmd"><pre><code>BOARD_AUTH_TOKEN=mysecret python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl</code></pre></div>
-<p class="see"><strong>You should see:</strong> the server prints a link with an access token in it. Open that link in a browser. The last command is bash syntax: it sets the token yourself. In the <code>curl</code> line, replace <code>TOKEN</code> with the token from the link.</p>
+<div class="cmd"><pre><code>python3 features/live-debugger/board_server.py --run-file features/eval/sample-run.jsonl</code></pre></div>
+<div class="cmd"><pre><code>python3 features/live-debugger/board_server.py --run-file crew-run.jsonl</code></pre></div>
+<div class="cmd"><pre><code>python3 features/live-debugger/live_debugger.py --run-file demo-run.jsonl</code></pre></div>
+<div class="cmd"><pre><code>curl http://127.0.0.1:8765/state</code></pre></div>
+<div class="cmd"><pre><code>BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl --host 0.0.0.0</code></pre></div>
+<p class="see"><strong>You should see:</strong> the server prints the address it listens on, by default <code>http://127.0.0.1:8765/</code>. Open it in a browser. In our check the state address answered 200 (HTTP only, not viewed in a browser). The last command is bash syntax and turns on token auth for a wider bind.</p>
 <div class="q-foot"><a href="../install/#step-board">Full details</a></div>
 </article>
 

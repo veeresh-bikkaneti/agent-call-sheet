@@ -110,7 +110,7 @@ The buckets organize the panel's findings for the user. They do not replace the 
 
 While a run is live, keep its status in a run-status file that follows
 the run-status contract in `../status-contract.md` (the full contract;
-this section is the working summary). The kit's board, `../../../mods/call-sheet-live/board/board.html`,
+this section is the working summary). The kit's board, `../../live-debugger/board.html`,
 renders that file.
 
 - **Format:** JSONL — one JSON object per line, appended to the run
@@ -188,11 +188,10 @@ placeholder value into the file to fill the gap.
   line unfolded until its newline arrives, so a line written in two
   writes appears only when the second write lands.
 - **Server mode (contract v3.2):** the kit also ships a small
-  server, `../../../mods/call-sheet-live/board/board_server.py` (Python standard library only), and
+  server, `../../live-debugger/board_server.py` (Python standard library only), and
   §7's file can be served live instead of watched: run
-  `python3 mods/call-sheet-live/board/board_server.py --run-file crew-run.jsonl`
-  and the board streams each line as it lands (open the link it
-  prints; add `--controls` to let the board send nudges). Two line shapes
+  `python3 features/live-debugger/board_server.py --run-file crew-run.jsonl`
+  and the board streams each line as it lands. Two line shapes
   join the file in server mode. A **nudge** line
   (`{"type": "nudge", "from": …, "agent": …, "message": …}`) asks
   one named agent for something — usually its status; the server

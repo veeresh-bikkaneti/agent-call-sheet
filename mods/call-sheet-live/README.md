@@ -1,12 +1,10 @@
 # call-sheet-live
 
-See what each Claude Code subagent was asked to do, what it is doing now, and when it needs you.
+See which Claude Code subagent is doing what, how long it has been quiet, and nudge it yourself.
 
 ```
-Call sheet · 1 waiting for you · 1 working · 1 done
-! general-purpose-a6bb6768 “Write b.txt” · needs your permission: Write b.txt · 12s
-▸ Explore-a3bd153b “Read missing.txt” · Read missing.txt failed · 1 step · 1 failed · 2s
-✓ Explore-ad4c57c0 “Count lines in a.txt” · done · 1 step · 18.4k tokens · 3s
+1. ▸ general-purpose-a4363451 “Audit the auth module” · running · under main · last tool Grep · quiet 3m 12s   [ Nudge ]
+2. ✓ Explore-ad4c57c0 “Count lines” · completed · under main
 ```
 
 ## Install
@@ -15,44 +13,36 @@ Call sheet · 1 waiting for you · 1 working · 1 done
 /plugin install call-sheet-live --marketplace veeresh-bikkaneti/agent-call-sheet
 ```
 
-The list appears above the prompt as soon as Claude starts a subagent. It needs Node on your PATH; the browser board also needs Python 3.8 or newer.
+It needs a Claude Code version that runs hooks modules. A line above the prompt appears while subagents are active.
 
-## Upgrading from 0.1
+## Use
 
-The plugin no longer reads `crew-run.jsonl` from your project, or the `runFile` option: a repository could ship that file and fake the status. If your coordinator writes `crew-run.jsonl`, the list above the prompt and `/call-sheet-live:call-sheet-board` will not show it. Start the board on it by hand, as in [the live board guide](../../features/docs/live-debugger.md). `/call-sheet-reset` is gone because each session now has its own file.
+- `/crew` opens the pane: each subagent's type, task, state, parent, the agents it messaged, its last tool, and how long it has been quiet (shown after 2 minutes).
+- Press **Nudge** on a row, or type `/nudge 1 your message`. You see the exact text first. **Send nudge**, or `/nudge send`, delivers it; `/nudge cancel` drops it.
 
-## The board
-
-`/call-sheet-live:call-sheet-board` opens this session's board and prints a link. It runs on your computer only, the link carries a random access token, and it stops 10 minutes after you close the page.
-
-## What is recorded, and where
-
-One file per session in the plugin's own data folder (`~/.claude/plugins/data/`, under `runs/`), readable only by you and deleted after 14 days. Nothing is written to your project, and a run file inside a project is never read.
-
-| Recorded | Not recorded |
-|---|---|
-| Subagent type, and the short description it was given | Shell commands |
-| Tool names and the paths of files it touched | File contents and tool output |
-| Failures, permission waits, tokens, times | Prompts, final messages and error text, unless you turn them on |
-
-To keep the start of prompts, final messages and errors too, turn on **Keep message text** in `/plugin`. Common credential shapes are masked, but no filter recognises every secret.
+A nudge is sent only when you confirm it, goes to one agent, is never retried, and tells that agent it grants no permissions or approvals. The main conversation is told what you sent.
 
 ## Limits
 
-- "Waiting for you" clears when the approved call starts, which needs hooks modules. Without them it clears when the call finishes.
-- If one agent has two permission prompts open at once, answering the first can clear the wait while the second is still on screen.
-- "Tokens" is the size of the agent's last model call, context included, which is how Claude Code reports a finished agent. It is not a bill.
-- Task names and token counts come from files Claude Code keeps beside its transcript. Their layout is not documented. If it changes, those two disappear and the rest still works.
-- The list needs a Claude Code version that runs hooks modules. Without that, recording and the board still work.
-- Tested on Linux with Claude Code 2.1.358. macOS, Windows and the desktop app have not been tested.
+- A nudge is read at the agent's next step. An agent stuck inside one long tool call does not see it until that call ends.
+- "Activity since nudge" means the agent did something afterwards, not that it did what you asked.
+- Nudging a finished agent resumes it.
+- Claude Code only. Gemini CLI, Grok Build and Google Antigravity are not supported.
+- This is an independent project. It does not provide Paperclip's org chart, tickets, budgets or schedules.
+- Tested on Linux with Claude Code 2.1.358, in the terminal. macOS, Windows, the desktop app and clicking a button with a mouse have not been tested.
+
+## What is recorded
+
+One file per session under the plugin's data folder (`~/.claude/plugins/data/`, in `runs/`): agent ids and types, tool names, states, message and nudge events, and times. No prompts, message text, task descriptions, paths or commands. Delete the folder to clear it; old files are not removed automatically.
+
+## Upgrading
+
+`/call-sheet-board`, `/call-sheet-reset`, the deck fed by `crew-run.jsonl`, and the `runFile` option are gone. The kit's [live board](../../features/docs/live-debugger.md) is unchanged and is run by hand.
 
 ## Developing
 
 ```bash
 node --test mods/call-sheet-live/tests/*.test.mjs
 claude plugin test mods/call-sheet-live
-python3 features/eval/tests/test_call_sheet_live.py
 claude plugin validate mods/call-sheet-live --strict
 ```
-
-Besides the fields of the [status contract](../../features/front-door/status-contract.md), lines may carry `title` (what the agent was asked to do) and `seat` with `seat_title` (on a launch, the agent it created). Other readers can ignore them.

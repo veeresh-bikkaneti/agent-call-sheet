@@ -34,13 +34,6 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _headers(token: Optional[str]) -> Dict[str, str]:
-    """The board server wants its access token on every request."""
-    token = token or os.environ.get("BOARD_AUTH_TOKEN", "")
-    auth = {"Authorization": f"Bearer {token}"} if token else {}
-    return {"Content-Type": "application/json", **auth}
-
-
 def _append_line(run_file: str, line: Dict[str, Any]) -> None:
     """Append one JSONL line atomically (single write + fsync)."""
     line_text = json.dumps(line, ensure_ascii=False)
@@ -63,7 +56,6 @@ class LiveDebugger:
         silence_threshold: int = 120,
         auto_heartbeat: bool = True,
         heartbeat_interval: int = 30,
-        token: Optional[str] = None,
     ):
         """
         Args:
@@ -72,11 +64,9 @@ class LiveDebugger:
             silence_threshold: Seconds before an agent with an open claim is flagged silent.
             auto_heartbeat: If True, emit heartbeat for active agents periodically.
             heartbeat_interval: Seconds between auto heartbeats.
-            token: The board server's access token (default: $BOARD_AUTH_TOKEN).
         """
         self.run_file = Path(run_file).resolve()
         self.server_url = server_url.rstrip("/") if server_url else None
-        self.token = token
         self.silence_threshold = silence_threshold
         self.auto_heartbeat = auto_heartbeat
         self.heartbeat_interval = heartbeat_interval
@@ -245,7 +235,7 @@ class LiveDebugger:
         req = request.Request(
             url,
             data=data,
-            headers=_headers(self.token),
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
         try:
@@ -262,12 +252,10 @@ class InterventionClient:
     """Client for sending intervention commands to a running board server.
 
     Used by the developer (human) to pause, redirect, reassign, or stop agents
-    during a live session. Calls POST /intervene on the board server, which
-    must run with --controls; the coordinator has to read and act on the lines.
+    during a live session. Calls POST /intervene on the board server.
     """
 
-    def __init__(self, server_url: str, token: Optional[str] = None):
-        self.token = token
+    def __init__(self, server_url: str):
         self.server_url = server_url.rstrip("/")
 
     def _post(self, endpoint: str, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -276,7 +264,7 @@ class InterventionClient:
         req = request.Request(
             url,
             data=data,
-            headers=_headers(self.token),
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
         with request.urlopen(req, timeout=10) as resp:
@@ -305,7 +293,7 @@ class InterventionClient:
     def get_state(self) -> Dict[str, Any]:
         """Fetch the folded state from the server (includes silent agents, open claims)."""
         url = f"{self.server_url}/state"
-        with request.urlopen(request.Request(url, headers=_headers(self.token)), timeout=5) as resp:
+        with request.urlopen(url, timeout=5) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
 

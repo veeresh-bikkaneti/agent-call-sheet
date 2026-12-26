@@ -6,40 +6,46 @@ We run this ourselves, on our own machines:
     python3 board_server.py --run-file crew-run.jsonl
 
 It serves board.html with a small marker injected, streams the run file
-to the board as lines land (whoever wrote them), folds the file for
-GET /state, and accepts status and heartbeat lines over POST. Python
+to the board as lines land, folds the file for GET /state, and accepts
+status, heartbeat, nudge, and intervention lines over POST. Python
 standard library only.
 
-Every request needs the access token. The server prints a link that
-carries it; opening that link once stores it in a cookie. Scripts send
-"Authorization: Bearer <token>". The token is random per start unless
-BOARD_AUTH_TOKEN sets it.
+Authentication: optional Bearer token via BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret.
+Run only on a trusted network or tailnet when auth is disabled.
 """
 
 import argparse
+import base64
+import hashlib
 import hmac
 import json
 import math
 import os
-import re
+import queue
 import secrets
 import threading
-import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import unquote, urlparse
 
 MAX_BODY = 65_536
 STATIC_JSONL = ("sample-run.jsonl", "real-run.jsonl")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
-TAIL_SECONDS = 0.5
+SUBSCRIBER_QUEUE_MAX = 100
 PING_SECONDS = 15
 
 # Rate limiting configuration
 RATE_LIMIT_REQUESTS = 60      # requests per window
 RATE_LIMIT_WINDOW = 60        # window in seconds
 RATE_LIMIT_BURST = 10         # burst allowance
+
+# Authentication configuration
+AUTH_ENABLED = os.environ.get("BOARD_AUTH", "").lower() in ("1", "true", "yes", "on")
+AUTH_TOKEN = os.environ.get("BOARD_AUTH_TOKEN", "")  # set to enable token auth
+AUTH_TOKEN_HASH = hashlib.sha256(AUTH_TOKEN.encode()).hexdigest() if AUTH_TOKEN else ""
+AUTH_CONSTANT_TIME_COMPARE = hmac.compare_digest
+
 
 class RateLimiter:
     """Token bucket rate limiter per IP."""
@@ -74,6 +80,9 @@ class RateLimiter:
             return False, retry_after
 
 
+import time
+
+
 def _request_timeout():
     # Hidden test override (kept out of --help; a code comment suffices):
     # BOARD_SERVER_TIMEOUT shortens the 30 s default so probes can watch
@@ -86,8 +95,11 @@ def _request_timeout():
 
 REQUEST_TIMEOUT = _request_timeout()
 
-# One lock serialises validate -> append for every POST.
+# One lock serialises validate -> append -> broadcast for every POST,
+# and gives /state and /stream a consistent snapshot of the run file.
 append_lock = threading.Lock()
+subscribers = set()
+subscribers_lock = threading.Lock()
 
 
 def now_iso():
@@ -109,23 +121,31 @@ def parse_ts(value):
     return stamp
 
 
-def open_run(path, flags):
-    """Open a run file, never through a symlink: one in a project could point anywhere."""
-    if os.path.islink(path):  # platforms without O_NOFOLLOW
-        raise OSError(f"{path} is a symlink")
-    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-    return os.open(path, flags, 0o600)
+class Subscriber:
+    def __init__(self):
+        self.queue = queue.Queue(maxsize=SUBSCRIBER_QUEUE_MAX)
+        self.alive = True
 
 
-def read_run(path):
-    with os.fdopen(open_run(path, os.O_RDONLY), "rb") as handle:
-        return handle.read()
+def broadcast(line_text):
+    """Offer one stored line to every subscriber; drop slow/dead ones."""
+    with subscribers_lock:
+        current = list(subscribers)
+    for sub in current:
+        if not sub.alive:
+            continue
+        try:
+            sub.queue.put_nowait(line_text)
+        except queue.Full:
+            sub.alive = False
+            with subscribers_lock:
+                subscribers.discard(sub)
 
 
 def read_complete_lines(run_file):
     """The run file's complete lines (up to the last newline), as text."""
     try:
-        data = read_run(run_file)
+        data = Path(run_file).read_bytes()
     except OSError:
         return []
     if not data:
@@ -422,13 +442,13 @@ def validate_intervention(obj):
 
 
 def append_line(run_file, stored):
-    """Append exactly one line: one write under the lock."""
+    """Append exactly one line: one write under the lock, then broadcast."""
     line_text = json.dumps(stored, ensure_ascii=False)
-    fd = open_run(run_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
-    with os.fdopen(fd, "a", encoding="utf-8", newline="\n") as handle:
+    with open(run_file, "a", encoding="utf-8", newline="\n") as handle:
         handle.write(line_text + "\n")
         handle.flush()
         os.fsync(handle.fileno())  # 201 means recorded: durable first
+    broadcast(line_text)
     return line_text
 
 
@@ -494,25 +514,20 @@ class BoardHandler(BaseHTTPRequestHandler):
         return None
 
     def _check_auth(self):
-        """The token, from the Authorization header or the login cookie."""
-        header = self.headers.get("Authorization", "")
-        given = header[7:].strip() if header.startswith("Bearer ") else ""
-        if not given:
-            wanted = self._cookie_name() + "="
-            for part in (self.headers.get("Cookie") or "").split(";"):
-                if part.strip().startswith(wanted):
-                    given = part.strip()[len(wanted):]
-        if self._token_ok(given):
+        """Check Bearer token auth if enabled. Returns (status, error) or None."""
+        if not self.cfg.get("auth_enabled", False):
             return None
-        return 401, "not signed in: open the link the board server printed"
-
-    def _token_ok(self, given):
-        return hmac.compare_digest(given.encode("utf-8", "replace"),
-                                   self.cfg["token"].encode("utf-8"))
-
-    def _cookie_name(self):
-        # Cookies ignore the port, so two boards on one machine need two names.
-        return f"board_{self.server.server_address[1]}"
+        auth_header = self.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return 401, "authorization: Bearer token required"
+        token = auth_header[7:].strip()
+        if not token:
+            return 401, "authorization: empty token"
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        expected_hash = self.cfg.get("auth_token_hash", "")
+        if not expected_hash or not hmac.compare_digest(token_hash, expected_hash):
+            return 401, "authorization: invalid token"
+        return None
 
     @property
     def cfg(self):
@@ -525,7 +540,6 @@ class BoardHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Length", str(len(body)))
         for name, value in (extra_headers or {}).items():
             self.send_header(name, value)
@@ -562,9 +576,9 @@ class BoardHandler(BaseHTTPRequestHandler):
                     {
                         "stream": "/stream",
                         "state": "/state",
+                        "nudge": "/nudge",
                         "events": "/events",
-                        **({"nudge": "/nudge", "intervene": "/intervene"}
-                           if self.cfg["controls"] else {}),
+                        "intervene": "/intervene",
                         "silenceDefault": self.cfg["silence"],
                     },
                     separators=(",", ":"),
@@ -583,9 +597,14 @@ class BoardHandler(BaseHTTPRequestHandler):
         # F3: SSE is long-lived by design — clear the request timeout
         # setup() set, or every stream would die at REQUEST_TIMEOUT.
         self.connection.settimeout(None)
-        run_file = self.cfg["run_file"]
-        with self.server.streams_lock:
-            self.server.streams += 1
+        sub = Subscriber()
+        with append_lock:
+            with subscribers_lock:
+                subscribers.add(sub)
+            snapshot = [
+                line for line in read_complete_lines(self.cfg["run_file"])
+                if line.strip()
+            ]
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -593,38 +612,25 @@ class BoardHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.send_header("Connection", "keep-alive")
             self.end_headers()
-            offset, ready, quiet_since = 0, False, time.monotonic()
-            while True:
+            for line in snapshot:
+                self.wfile.write(f"data: {line}\n\n".encode("utf-8"))
+            self.wfile.write(b"event: ready\ndata: {}\n\n")
+            self.wfile.flush()
+            while sub.alive:
                 try:
-                    with os.fdopen(open_run(run_file, os.O_RDONLY), "rb") as handle:
-                        if os.fstat(handle.fileno()).st_size < offset:
-                            break  # replaced: the board reconnects and rebuilds
-                        handle.seek(offset)
-                        data = handle.read()
-                except FileNotFoundError:
-                    data = b""
-                data = data[:data.rfind(b"\n") + 1]  # complete lines only
-                offset += len(data)
-                out = b"".join(
-                    b"data: " + line.replace(b"\r", b" ") + b"\n\n"
-                    for line in data.split(b"\n") if line.strip()
-                )
-                if not ready:
-                    out += b"event: ready\ndata: {}\n\n"
-                    ready = True
-                if not out and time.monotonic() - quiet_since >= PING_SECONDS:
-                    out = b": ping\n\n"
-                if out:
-                    quiet_since = time.monotonic()
-                    self.wfile.write(out)
+                    line = sub.queue.get(timeout=PING_SECONDS)
+                except queue.Empty:
+                    self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
-                time.sleep(TAIL_SECONDS)
-        except OSError:
-            pass  # the reader went away
+                    continue
+                self.wfile.write(f"data: {line}\n\n".encode("utf-8"))
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
         finally:
-            with self.server.streams_lock:
-                self.server.streams -= 1
-                self.server.last_used = time.monotonic()
+            sub.alive = False
+            with subscribers_lock:
+                subscribers.discard(sub)
             self.close_connection = True
 
     def _do_get(self, path):
@@ -646,10 +652,7 @@ class BoardHandler(BaseHTTPRequestHandler):
             if target is None:
                 self._error(404, "not found")
                 return
-            try:
-                self._send(200, read_run(target), "application/x-ndjson; charset=utf-8")
-            except OSError:
-                self._error(404, "not found")
+            self._serve_file(target, "application/x-ndjson; charset=utf-8")
         elif path == "/state":
             with append_lock:
                 payload = fold_state(cfg["run_file"], cfg["silence"])
@@ -702,10 +705,6 @@ class BoardHandler(BaseHTTPRequestHandler):
                 status, message = failure
                 self._error(status, message)
                 return
-        if not self.cfg["controls"] and (path != "/events" or obj.get("type") == "nudge"):
-            self._error(403, "controls are off: nothing here delivers them to an agent. "
-                             "Start with --controls if your coordinator reads them.")
-            return
         with append_lock:
                 if path == "/nudge":
                     stored, error = validate_nudge(obj)
@@ -733,23 +732,13 @@ class BoardHandler(BaseHTTPRequestHandler):
             status, message = guard
             self._error(status, message)
             return
-        self.server.last_used = time.monotonic()
-        if method == "GET" and path == "/":
-            given = parse_qs(urlparse(self.path).query).get("token", [""])[0]
-            if given and self._token_ok(given):
-                self._send(303, b"", "text/plain", {
-                    "Location": "/",
-                    "Cache-Control": "no-store",
-                    # Lax: the link may be opened from another site; writes
-                    # are still held to this origin by _request_guard.
-                    "Set-Cookie": f"{self._cookie_name()}={given}; Path=/; HttpOnly; SameSite=Lax",
-                })
+        # Check auth for write endpoints and /state if auth enabled
+        if method == "POST" and path in ("/events", "/nudge", "/intervene"):
+            auth = self._check_auth()
+            if auth is not None:
+                status, message = auth
+                self._error(status, message, {"WWW-Authenticate": "Bearer"})
                 return
-        auth = self._check_auth()
-        if auth is not None:
-            status, message = auth
-            self._error(status, message, {"WWW-Authenticate": "Bearer"})
-            return
         known = (
             path in ("/", "/board.html", "/sample-run.jsonl",
                      "/real-run.jsonl", "/state", "/stream",
@@ -800,48 +789,23 @@ class BoardHandler(BaseHTTPRequestHandler):
 class BoardServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, *args):
-        super().__init__(*args)
-        self.streams = 0
-        self.streams_lock = threading.Lock()
-        self.last_used = time.monotonic()
-
-    def stop_when_idle(self, seconds):
-        """Shut down once no board has been open for `seconds`."""
-        while True:
-            time.sleep(min(seconds, 5))
-            with self.streams_lock:
-                idle = self.streams == 0 and time.monotonic() - self.last_used > seconds
-            if idle:
-                self.shutdown()
-                return
-
     def handle_error(self, request, client_address):
         pass  # a dropped stream subscriber is not a server error
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Serve the crew board live from a run file.",
-        epilog="Set BOARD_AUTH_TOKEN to choose the access token; otherwise it is random per start.",
+        description="Serve the crew board live from a run file."
     )
     parser.add_argument("--run-file", required=True,
                         help="the run-status JSONL file to serve and append to")
     parser.add_argument("--port", type=int, default=8765,
                         help="port to listen on (default: 8765)")
     parser.add_argument("--host", default="127.0.0.1",
-                        help="host to bind to (default: 127.0.0.1). Every request needs the access token on any host, but the "
-                             "traffic is not encrypted.")
+                        help="host to bind to (default: 127.0.0.1). Use 0.0.0.0 to expose beyond localhost (requires BOARD_AUTH).")
     parser.add_argument("--silence", type=int, default=120,
                         help="seconds before an agent holding a claim "
-                             "counts as silent (default: 120)")
-    parser.add_argument("--controls", action="store_true",
-                        help="show Nudge and Intervene. They only add lines "
-                             "to the run file, so use this only with a "
-                             "coordinator that reads and acts on them")
-    parser.add_argument("--idle-exit", type=int, default=0, metavar="SECONDS",
-                        help="stop once no board has been open for this long "
-                             "(default: 0, never)")
+                             "counts as silent (default: 120). Set BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret to enable Bearer token auth.")
     parser.add_argument("--extra-run", action="append", default=[],
                         help="another run file the board may open "
                              "under /runs/<name> (repeatable)")
@@ -857,17 +821,12 @@ def main():
     for candidate in [args.run_file, *args.extra_run]:
         run_map.setdefault(Path(candidate).name, str(Path(candidate)))
 
-    for path in run_map.values():
-        if os.path.islink(path):
-            parser.error(f"{path} is a symlink; point --run-file at the file itself")
     try:  # the run file exists from the start, even before line one
-        os.close(open_run(run_file, os.O_WRONLY | os.O_APPEND | os.O_CREAT))
+        with open(run_file, "a", encoding="utf-8"):
+            pass
     except OSError:
         pass
 
-    token = os.environ.get("BOARD_AUTH_TOKEN") or secrets.token_urlsafe(24)
-    if not re.fullmatch(r"[A-Za-z0-9._~-]+", token):
-        parser.error("BOARD_AUTH_TOKEN may use only letters, digits and . _ ~ -")
     httpd = BoardServer((args.host, args.port), BoardHandler)
     httpd.cfg = {
         "run_file": run_file,
@@ -876,21 +835,25 @@ def main():
         "silence": args.silence,
         "host": args.host,
         "rate_limiter": RateLimiter(),
-        "token": token,
-        "controls": args.controls,
+        "auth_enabled": AUTH_ENABLED,
+        "auth_token_hash": AUTH_TOKEN_HASH,
     }
     actual_port = httpd.server_address[1]
+    print(f"Board: http://{args.host}:{actual_port}/", flush=True)
     print(f"Run file: {Path(run_file).resolve()}", flush=True)
     if args.host not in LOCAL_HOSTS:
         print(
-            f"WARNING: binding beyond localhost ({args.host}): the token and "
-            "the run travel unencrypted. Use only a trusted network or tailnet.",
+            f"WARNING: binding beyond localhost ({args.host}) — anyone "
+            "who can reach this port can read the board and post lines. "
+            "Run only on a trusted network or tailnet.",
             flush=True,
         )
-    # Last on purpose: a launcher may stop reading once it has the link.
-    print(f"Board: http://{args.host}:{actual_port}/?token={token}", flush=True)
-    if args.idle_exit > 0:
-        threading.Thread(target=httpd.stop_when_idle, args=(args.idle_exit,), daemon=True).start()
+    if AUTH_ENABLED:
+        print("Authentication ENABLED (Bearer token). Set BOARD_AUTH_TOKEN env var.",
+              flush=True)
+    else:
+        print("Authentication DISABLED — run only on a trusted network or tailnet.",
+              flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
