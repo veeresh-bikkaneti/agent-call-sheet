@@ -8,7 +8,7 @@ The **Live Collaboration Debugger** lets you watch agent crews run in real time,
 
 ```bash
 # Terminal 1: Start the board server
-python3 front-door/board_server.py --run-file crew-run.jsonl --port 8765
+python3 features/live-debugger/board_server.py --run-file crew-run.jsonl --port 8765
 
 # Terminal 2: Test the API
 curl http://127.0.0.1:8765/state
@@ -196,7 +196,7 @@ Use the `LiveDebugger` class from your agent code to emit status lines and send 
 ### Installation
 
 ```python
-# The library is in front-door/live_debugger.py
+# The library is in features/live-debugger/live_debugger.py
 # Just copy it to your project or add front-door to PYTHONPATH
 import sys
 sys.path.insert(0, "front-door")
@@ -283,7 +283,7 @@ Click "Demo Mode" in the header to populate the board with sample data and test 
 Enable Bearer token auth:
 
 ```bash
-BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 front-door/board_server.py --port 8765
+BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --port 8765
 ```
 
 Then include the token in requests:
@@ -366,11 +366,11 @@ dbg.end_run()
 
 | File | Description |
 |------|-------------|
-| `front-door/board_server.py` | HTTP + SSE server |
-| `front-door/live_debugger.py` | Python client library |
-| `front-door/board.html` | Live dashboard UI |
-| `front-door/README-board-server.md` | Server usage guide |
-| `front-door/README-live-debugger.md` | Library usage guide |
+| `features/live-debugger/board_server.py` | HTTP + SSE server |
+| `features/live-debugger/live_debugger.py` | Python client library |
+| `features/live-debugger/board.html` | Live dashboard UI |
+| `features/front-door/README-board-server.md` | Server usage guide |
+| `features/front-door/README-live-debugger.md` | Library usage guide |
 
 ---
 

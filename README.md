@@ -10,25 +10,27 @@ This is not a single chatbot prompt, and setup is no longer manual-only: alongsi
 
 The repo has three layers today.
 
-**Layer 1 — Library (`packs/` + the manifest)**
+**Layer 1 — Library (`features/library/packs/` + the manifest)**
 The toolbox. Skills and personas grouped into packs, plus a manifest that records for every entry where it came from, what license evidence was found, and whether its files are included here or linked only. See "The manifest" below.
 
 **Layer 2 — Front door (`features/front-door/`)**
 The way in. A starter prompt that sets the house rules, a Crew Orchestrator skill that turns the host agent into a crew coordinator, and per-surface install guides. If you install nothing else, install this layer.
 
-**Layer 3 — Bootstrap (`bootstrap.py`)**
+**Layer 3 — Bootstrap (`features/paperclip-bridge/bootstrap.py`)**
 A one-command bootstrap ships in the kit: `python3 features/paperclip-bridge/bootstrap.py` (Python standard library only; it fetches nothing and executes nothing) copies the front door plus the Rigor core set into place. The manual copy steps in `features/front-door/install/` remain as a clearly labelled fallback.
 
 ### Layout
 
 ```text
-packs/          Layer 1: the library, in six packs
-features/front-door/     Layer 2: starter prompt, Crew Orchestrator skill, install guides
-  starter-prompt.md
-  crew-orchestrator/
-  install/      one README per surface
-manifest.csv    Layer 1: machine-readable manifest, one row per entry
-MANIFEST.md     Layer 1: human-readable manifest, same entries
+features/library/packs/     Layer 1: the library, in six packs
+features/docs/manifest.csv  Layer 1: machine-readable manifest, one row per entry
+features/docs/MANIFEST.md   Layer 1: human-readable manifest, same entries
+features/front-door/        Layer 2: starter prompt, Crew Orchestrator skill, crew templates, install guides
+features/paperclip-bridge/  Layer 3: bootstrap.py
+features/live-debugger/     Live crew board, its server, and two bundled runs
+features/eval/              Eval harness and tests (run in CI)
+features/site/              Source of the project site
+mods/call-sheet-live/       Claude Code plugin: records subagent activity and shows it above the prompt
 ```
 
 ### The packs
@@ -46,13 +48,13 @@ Total across packs: **142 entries**. See the count note under "The manifest" —
 
 ## The project site
 
-**[veeresh-bikkaneti.github.io/agent-call-sheet](https://veeresh-bikkaneti.github.io/agent-call-sheet/)** is the project documentation: a professional docs side at the root. It has a home page, an install guide with copy buttons, architecture diagrams, a packs table generated from `manifest.csv`, an FAQ with the limits written out, and a walkthrough page that says "demo coming" (a real kit demo has not been recorded yet). A game-style side at `/game/` is planned but not built yet, so there is nothing to play today. The source is in [`features/site/`](features/site/).
+**[veeresh-bikkaneti.github.io/agent-call-sheet](https://veeresh-bikkaneti.github.io/agent-call-sheet/)** is the project documentation: a professional docs side at the root. It has a home page, an install guide with copy buttons, architecture diagrams, a packs table generated from `manifest.csv`, an FAQ with the limits written out, and a walkthrough page that says "demo coming" (a real kit demo has not been recorded yet). A game-style side of the same docs is at `/game/`. The source is in [`features/site/`](features/site/).
 
 The older pages (the 3D explorer, the Tactical Ops page, the archived game docs page and *The Fork* episode page) were removed. The episode's 40-second trailer is still here: [`features/episodes/episode/ai-crew-the-fork-trailer.mp4`](features/episodes/episode/ai-crew-the-fork-trailer.mp4).
 
 ## New here? Start with the beginner docs
 
-**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board.
+**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board. The plan for shipping the kit as Claude Code plugins is in [`features/docs/PLUGIN-ROADMAP.md`](features/docs/PLUGIN-ROADMAP.md).
 
 
 ## Set up and use

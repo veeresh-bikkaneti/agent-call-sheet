@@ -1,8 +1,5 @@
-front-door/starter-prompt.md text eol=lf
-eval/cases/starter-prompt.fence.txt text eol=lf
+features/front-door/starter-prompt.md text eol=lf
+features/eval/eval/cases/starter-prompt.fence.txt text eol=lf
 
-# Force LF line endings for all vendored skills
-packs/** text eol=lf
-
-# Vendored three.js is byte-for-byte the npm release; skip whitespace checks
-features/site/assets/vendor/** -whitespace
+# Vendored skills are byte-identical to their pinned source: never convert line endings
+features/library/packs/** -text

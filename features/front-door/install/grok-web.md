@@ -2,7 +2,7 @@
 
 ## One-command setup (bootstrap)
 
-There is no `--target grok-web`: Grok web skills are created inside Grok itself, so no script can install into it. The closest headline path is `python3 bootstrap.py --target prompt-only`, which stages the front door plus the Rigor core set (17 entries) as source text (see Staging below) for the in-Grok creation methods in the manual steps.
+There is no `--target grok-web`: Grok web skills are created inside Grok itself, so no script can install into it. The closest headline path is `python3 features/paperclip-bridge/bootstrap.py --target prompt-only`, which stages the front door plus the Rigor core set (17 entries) as source text (see Staging below) for the in-Grok creation methods in the manual steps.
 
 Treat the staged files as the source text for creating each skill in Grok; nothing about the in-Grok steps changes.
 
@@ -21,16 +21,16 @@ The manual steps below remain as a clearly labelled fallback if you cannot or do
 The **core starter set** — the suggested first install — is:
 
 1. This front door: the `crew-orchestrator` skill (`../crew-orchestrator/`) plus the starter prompt (`../starter-prompt.md`).
-2. The Rigor pack from `../../packs/`.
+2. The Rigor pack from `../../library/packs/`.
 
 On Grok web you do not drop skill folders into a directory the way you do in a CLI tool. Grok web skills are created inside Grok itself (see Steps).
 
 ## Where the library lives
 
-- The full index is `../../MANIFEST.md`.
-- The packs live in `../../packs/`.
-- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../packs/<pack>/LINKS.md` — and respect each one's license.
-- Use the kit files as the source text for the skills you create in Grok: `../crew-orchestrator/SKILL.md` and the Rigor pack's files in `../../packs/`.
+- The full index is `../../docs/MANIFEST.md`.
+- The packs live in `../../library/packs/`.
+- Some entries are **link-only**: the kit does not contain their code. Fetch those from their home repos — each pack lists them in `../../library/packs/<pack>/LINKS.md` — and respect each one's license.
+- Use the kit files as the source text for the skills you create in Grok: `../crew-orchestrator/SKILL.md` and the Rigor pack's files in `../../library/packs/`.
 
 ## What is verified
 
@@ -46,8 +46,8 @@ On Grok web you do not drop skill folders into a directory the way you do in a C
    - upload the file (`../crew-orchestrator/SKILL.md`); or
    - write it from scratch, pasting in the skill's text.
 3. Paste the starter prompt (`../starter-prompt.md`) into the conversation so the house rules are in force for that work.
-4. Repeat step 2 for the Rigor pack skills you want, one at a time, from `../../packs/`.
-5. For link-only entries, follow `../../packs/<pack>/LINKS.md` to the home repo first and use that source text.
+4. Repeat step 2 for the Rigor pack skills you want, one at a time, from `../../library/packs/`.
+5. For link-only entries, follow `../../library/packs/<pack>/LINKS.md` to the home repo first and use that source text.
 6. In a new conversation on the same account, check the skill is still there — account-level persistence is the verified behaviour.
 
 ## Honesty notes — read these before you go looking for a menu

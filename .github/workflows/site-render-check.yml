@@ -7,7 +7,7 @@ name: Site render check
 
 on:
   push:
-    branches-ignore: [main, site-render-check]
+    branches-ignore: [main]
     paths:
       - "features/site/**"
       - ".github/workflows/site-render-check.yml"
@@ -64,37 +64,3 @@ jobs:
           name: site-render-check
           path: render-out
           if-no-files-found: warn
-
-  # The write token lives only in this small job, which runs no npm code and no browser.
-  publish:
-    needs: render
-    # Runs after a pass or a failure (failed runs still publish their captures), not after a cancel.
-    if: always() && github.event_name == 'push' && (needs.render.result == 'success' || needs.render.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write   # only to push the outputs to the site-render-check branch
-    steps:
-      - name: Download the outputs
-        uses: actions/download-artifact@v4
-        with:
-          name: site-render-check
-          path: render-out
-
-      - name: Publish outputs to the site-render-check branch
-        env:
-          TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SRC: ${{ github.sha }}
-        run: |
-          [ -d render-out ] || exit 0
-          # Copy only the expected visible outputs into a fresh folder (no dotfiles such as a planted .git).
-          pub="$RUNNER_TEMP/publish"; mkdir -p "$pub"
-          (cd render-out && find . -maxdepth 2 -not -path '*/.*' -type f \( -name '*.json' -o -name '*.png' \) -exec cp --parents {} "$pub/" \;)
-          cd "$pub"
-          git init -q -b site-render-check
-          git config user.name "site-render-check"
-          git config user.email "site-render-check@users.noreply.github.com"
-          git add -A
-          git commit -qm "Render check outputs for $SRC"
-          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" site-render-check

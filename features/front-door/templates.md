@@ -34,7 +34,7 @@ nothing and executes nothing in any of these modes.
 
 - `crew_schema` — must be `1`.
 - `name` — the crew's name, at most 64 characters. A shipped template's
-  name equals its file stem (`front-door/templates/review-crew.json`
+  name equals its file stem (`features/front-door/templates/review-crew.json`
   is the crew named `review-crew`).
 - `description` / `when_to_use` — one or two plain sentences each.
 - `members` — a non-empty list. `entry` is an exact manifest name;
@@ -182,12 +182,12 @@ Routines:
 Install a shipped template (the front door installs too, as always):
 
 ```bash
-python3 bootstrap.py --template review-crew
-python3 bootstrap.py --template standing-crew --dest ~/somewhere/skills
+python3 features/paperclip-bridge/bootstrap.py --template review-crew
+python3 features/paperclip-bridge/bootstrap.py --template standing-crew --dest ~/somewhere/skills
 ```
 
 `--template` cannot be combined with `--packs`. `--list` honours
-crews: `python3 bootstrap.py --list --template review-crew` prints the
+crews: `python3 features/paperclip-bridge/bootstrap.py --list --template review-crew` prints the
 plan, including a crew-origin line (`crew: review-crew (origin:
 template)`), and writes nothing. The install header prints the same
 crew-origin line on a real install.
@@ -196,9 +196,9 @@ Export the current selection as a crew file, then exit without
 installing:
 
 ```bash
-python3 bootstrap.py --template review-crew --export-crew ~/crews/review.json
-python3 bootstrap.py --packs seo,legal --export-crew ~/crews/seo-legal.json
-python3 bootstrap.py --export-crew ~/crews/default.json
+python3 features/paperclip-bridge/bootstrap.py --template review-crew --export-crew ~/crews/review.json
+python3 features/paperclip-bridge/bootstrap.py --packs seo,legal --export-crew ~/crews/seo-legal.json
+python3 features/paperclip-bridge/bootstrap.py --export-crew ~/crews/default.json
 ```
 
 Export naming: a template or imported crew exports under its own name;
@@ -214,7 +214,7 @@ unless `--force` is passed. The file is written atomically
 Import a crew file and install it:
 
 ```bash
-python3 bootstrap.py --import-crew ~/crews/review.json
+python3 features/paperclip-bridge/bootstrap.py --import-crew ~/crews/review.json
 ```
 
 `--import-crew` cannot be combined with `--template` or `--packs`.
@@ -226,7 +226,7 @@ writes one zip per *included member* plus `front-door.zip` (the front
 door never becomes an entry zip):
 
 ```bash
-python3 bootstrap.py --template review-crew --bundle ~/bundles
+python3 features/paperclip-bridge/bootstrap.py --template review-crew --bundle ~/bundles
 # writes the 5 member zips + front-door.zip
 ```
 
@@ -236,7 +236,7 @@ This section is documentation only — the board files are unchanged.
 
 A crew's member entries are the seats; the board's status lines name
 agents by the `agent` value in each JSONL line (see
-`front-door/status-contract.md`). When a run follows a crew, we name
+`features/front-door/status-contract.md`). When a run follows a crew, we name
 each seat by the role the crew assigns it, so the board cast is the
 crew's cast. A worked mini-example for review-crew:
 
@@ -257,7 +257,7 @@ markdown files with YAML frontmatter. We can write the current
 selection in that shape:
 
 ```bash
-python3 bootstrap.py --template review-crew --export-paperclip ~/paperclip-teams
+python3 features/paperclip-bridge/bootstrap.py --template review-crew --export-paperclip ~/paperclip-teams
 # writes ~/paperclip-teams/review-crew/
 ```
 
