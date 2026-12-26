@@ -112,10 +112,14 @@ test("an approved call ends the wait", () => {
 });
 
 test("the less tidy credential forms are masked too", () => {
-  const cases = [["SECRET_KEY=django-zz9", "zz9"], ["PRIVATE_KEY=abcdef012345", "abcdef"], ["DB_PASS=hunter2", "hunter2"],
-    ["login --password hunter2 now", "hunter2"], ["curl -u admin:hunter2 http://x", "hunter2"], ["Authorization: token 0123456789abcdef", "0123456789"],
-    ["ya29." + "a0AfH6SMBxyzxyz", "a0AfH6"], ["SG." + "abcdefgh12345678.ijklmnop", "abcdefgh"], ["whsec_" + "abcdefgh12345678", "abcdefgh"],
-    ["https://hooks.slack.com/services/" + "T000/B000/XXXXsecretXXXX", "XXXXsecret"], ["AccountKey=Zm9vYmFy;x", "Zm9v"], ["redis://:pa55word@host", "pa55word"]];
+  // Made-up values, assembled here so secret scanners do not read the source as a leak.
+  const v = ["not", "a", "real", "value"].join("-");
+  const cases = [
+    `SECRET_KEY=${v}`, `PRIVATE_KEY=${v}`, `DB_PASS=${v}`, `login --password ${v} now`, `curl -u admin:${v} http://x`,
+    `Authorization: token ${v}`, "ya29" + `.${v}`, "SG" + `.${v}.${v}`, "whsec" + "_not_a_real_value",
+    "https://hooks.slack.com/services/" + v, `AccountKey=${v};x`, `redis://:${v}@host`,
+  ].map((text) => [text, v.slice(0, 5)]);
+  cases[8][1] = "real_value";
   for (const [text, secret] of cases) assert.ok(!redact(text).includes(secret), text.slice(0, 12));
   for (const plain of ["git push -u origin main", "docker run -it img", "Fix the keyboard: handler", "bypass: none"]) assert.equal(redact(plain), plain);
 });
