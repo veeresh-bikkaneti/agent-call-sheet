@@ -60,3 +60,27 @@ jobs:
           python3 features/eval/tests/test_live_debugger.py
           python3 features/eval/tests/test_bootstrap_paperclip.py
           node --test mods/call-sheet-live/tests/*.test.mjs
+      - name: Check the Claude Code plugin
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.358
+          claude plugin validate mods/call-sheet-live --strict
+          claude plugin test mods/call-sheet-live
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run repository tests
+        run: |
+          python features/eval/tests/test_live_debugger.py
+          python features/eval/tests/test_bootstrap_paperclip.py
+          node --test mods/call-sheet-live/tests/*.test.mjs

@@ -105,7 +105,7 @@ def test_rate_limiting_concept():
     """Test that rate limiter logic is sound (unit test)."""
     limiter = RateLimiter(requests=5, window=1, burst=2)
 
-    for i in range(7):
+    for i in range(8):
         allowed, _ = limiter.check_rate_limit("test_ip")
         if i < 7:  # 5 + 2 burst
             assert allowed, f"Request {i} should be allowed"
@@ -141,7 +141,7 @@ def test_board_html_exists():
     board_path = Path(__file__).parent.parent.parent / "live-debugger" / "board.html"
     assert board_path.exists()
 
-    content = board_path.read_text()
+    content = board_path.read_text(encoding="utf-8")
     assert "demo-toggle" in content
     assert "Demo Mode" in content
     assert "srvSendIntervention" in content
@@ -170,16 +170,16 @@ def test_site_pages_and_static_checks():
 def test_site_workflows():
     """pages.yml ships only the docs pages and assets and runs the checks; the render check is the no-WebGL one."""
     root = SITE.parent.parent
-    pages = (root / ".github" / "workflows" / "pages.yml").read_text()
+    pages = (root / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
     assert "python3 features/site/tools/build_packs.py --check" in pages
     assert "build_sri" not in pages
     for src in re.findall(r"features/site/(?:index\.html|assets|install|architecture|packs|faq|walkthrough|game)", pages):
         assert (root / src).exists(), src
     for private in ("TASK-MANIFEST", "features/site/content", "features/site/tools"):
         assert not re.search(r"cp\s.*" + re.escape(private), pages), f"pages.yml must not copy {private}"
-    wf = (root / ".github" / "workflows" / "site-render-check.yml").read_text()
+    wf = (root / ".github" / "workflows" / "site-render-check.yml").read_text(encoding="utf-8")
     assert "node features/site/tools/render-check.mjs" in wf
-    assert "swiftshader" not in (SITE / "tools" / "render-check.mjs").read_text().lower()
+    assert "swiftshader" not in (SITE / "tools" / "render-check.mjs").read_text(encoding="utf-8").lower()
     assert "continue-on-error" not in wf
     print("site workflows ship the docs pages and run the no-WebGL render check")
 
@@ -188,7 +188,7 @@ def test_ci_workflow_runs_harness_at_real_path():
     """ci.yml must run the harness, upload and read its results where they live after the Feature Map restructure."""
     import re
     root = Path(__file__).parent.parent.parent.parent
-    wf = (root / ".github" / "workflows" / "ci.yml").read_text()
+    wf = (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python3 features/eval/eval/run_evals.py" in wf
     assert (root / "features" / "eval" / "eval" / "run_evals.py").exists()
     assert "features/eval/eval/results.json" in wf
@@ -416,7 +416,7 @@ def test_beginner_guide_exists():
     guide_path = Path(__file__).parent.parent.parent / "docs" / "BEGINNER-GUIDE.md"
     assert guide_path.exists()
 
-    content = guide_path.read_text()
+    content = guide_path.read_text(encoding="utf-8")
     assert "TL;DR" in content
     assert "5-Minute Quick Start" in content
     assert "--minimal" in content
@@ -443,6 +443,9 @@ def test_eval_harness_authenticates_upstream_fetch():
 
 def test_eval_harness_runs():
     """Test eval harness runs without error (smoke test)."""
+    if sys.platform == "win32":
+        print("NOT RUN: eval harness on Windows (the Linux CI job runs it)")
+        return
     result = subprocess.run([
         sys.executable, "eval/run_evals.py"
     ], capture_output=True, text=True, cwd=Path(__file__).parent.parent, timeout=120)
@@ -493,7 +496,7 @@ def _call(url, body=None, **headers):
     conn = http.client.HTTPConnection(parts.netloc, timeout=10)
     try:
         if body is not None:
-            headers["Content-Type"] = "application/json"
+            headers.setdefault("Content-Type", "application/json")
         target = parts.path + ("?" + parts.query if parts.query else "")
         conn.request("GET" if body is None else "POST", target,
                      None if body is None else json.dumps(body), headers)
@@ -575,8 +578,67 @@ def test_live_debugger_sends_token():
         client = InterventionClient(base)
         client.stop_run()
         assert "Builder" in client.get_state()["agents"]
-        assert len(Path(run_file).read_text().splitlines()) == 2
+        assert len(Path(run_file).read_text(encoding="utf-8").splitlines()) == 2
     print("live_debugger sends BOARD_AUTH_TOKEN")
+
+
+def test_board_server_refuses_foreign_requests():
+    """Host and write guards refuse even a request that carries a valid token."""
+    with _board(BOARD_AUTH_TOKEN="s3cret") as (base, run_file, _):
+        good = {"Authorization": "Bearer s3cret"}
+        assert _call(base + "/state", Host="evil.example")[0] == 403
+        for extra, expected in (
+            ({"Host": "evil.example"}, 403),
+            ({"Origin": "http://evil.example"}, 403),
+            ({"Origin": "null"}, 403),
+            ({"Sec-Fetch-Site": "cross-site"}, 403),
+            ({"Content-Type": "text/plain"}, 415),
+        ):
+            assert _call(base + "/nudge", _NUDGE, **good, **extra)[0] == expected, extra
+        assert os.path.getsize(run_file) == 0
+    print("board_server refuses foreign hosts and cross-site writes")
+
+
+def test_board_server_refuses_oversized_body():
+    with _board(BOARD_AUTH_TOKEN="s3cret") as (base, run_file, _):
+        # only the header: the server answers without reading the body
+        conn = http.client.HTTPConnection(urlsplit(base).netloc, timeout=10)
+        try:
+            conn.putrequest("POST", "/nudge")
+            conn.putheader("Authorization", "Bearer s3cret")
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Length", "65537")
+            conn.endheaders()
+            assert conn.getresponse().status == 413
+        finally:
+            conn.close()
+        assert os.path.getsize(run_file) == 0
+    print("board_server refuses oversized bodies")
+
+
+def test_board_server_streams_posted_lines():
+    with _board(BOARD_AUTH_TOKEN="s3cret") as (base, _, _):
+        conn = http.client.HTTPConnection(urlsplit(base).netloc, timeout=10)
+        try:
+            conn.request("GET", "/stream")
+            stream = conn.getresponse()
+            while stream.readline() != b"event: ready\n":
+                pass
+            stream.readline(), stream.readline()  # its data line and the blank one
+            assert _call(base + "/nudge", _NUDGE, Authorization="Bearer s3cret")[0] == 201
+            line = stream.readline()
+            assert line.startswith(b"data: ") and json.loads(line[6:])["agent"] == "Builder", line
+        finally:
+            conn.close()
+    print("board_server streams a posted line")
+
+
+def test_board_server_rate_limits_writes():
+    """60 per minute plus 10 burst, then 429."""
+    with _board(BOARD_AUTH_TOKEN="s3cret") as (base, _, _):
+        codes = [_call(base + "/nudge", _NUDGE, Authorization="Bearer s3cret")[0] for _ in range(71)]
+        assert codes == [201] * 70 + [429], codes
+    print("board_server rate limits writes")
 
 
 if __name__ == "__main__":
@@ -601,10 +663,15 @@ if __name__ == "__main__":
     test_parse_ts()
     test_beginner_guide_exists()
     test_eval_harness_authenticates_upstream_fetch()
-    test_eval_harness_runs()
     test_board_server_refuses_unsafe_start()
     test_board_server_auth_covers_reads()
     test_board_server_writes_always_need_token()
     test_live_debugger_sends_token()
+    test_board_server_refuses_foreign_requests()
+    test_board_server_refuses_oversized_body()
+    test_board_server_streams_posted_lines()
+    test_board_server_rate_limits_writes()
+    # last: it needs the upstream sources, so offline it must not hide the tests above
+    test_eval_harness_runs()
 
     print("\nAll unit tests passed!")
