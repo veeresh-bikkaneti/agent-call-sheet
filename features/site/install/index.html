@@ -40,6 +40,14 @@
 <li class="card"><h3><a href="#prompt-only">Prompt-only</a></h3><p>No files at all. Paste the starter prompt.</p></li>
 </ul>
 
+<section id="plugin">
+<h2>See your subagents in Claude Code</h2>
+<p>The <code>call-sheet-live</code> plugin shows what each subagent is doing and lets you nudge it. Install it, then type <code>/crew</code>. It works in Claude Code only.</p>
+<p class="tag pass">Verified: installed this way from GitHub and used in a Linux terminal; not tried on Windows or in the desktop app</p>
+<div class="codeblock"><pre><code>claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin install call-sheet-live@agent-call-sheet</code></pre></div>
+</section>
+
 <ol class="steps">
 <li id="step-clone">
 <h3>Get the kit</h3>
@@ -106,7 +114,7 @@
 <p>The board is a small server you run on your own machine. Your crew appends one JSON line at a time to a run file (<code>crew-run.jsonl</code>), and the board watches that file and paints who is doing what. Think of it as the monitor behind the director's chair.</p>
 <p><strong>Try it with no crew at all.</strong> There is a sample run in the repo:</p>
 <p class="tag pass">Verified against repo: PASS (check #13); started on a spare port, / /state /stream answered 200 (HTTP only, not viewed in a browser)</p>
-<div class="codeblock"><pre><code>python3 features/live-debugger/board_server.py --run-file features/eval/sample-run.jsonl</code></pre></div>
+<div class="codeblock"><pre><code>python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl</code></pre></div>
 <p>The server prints the URL it is listening on, by default <code>http://127.0.0.1:8765/</code>. Open it in a browser.</p>
 <p class="tag warn">Not verified by this docs build (UNVERIFIED visual: we confirmed the page answers over HTTP but did not open it in a browser or look at it)</p>
 <p><strong>Use your own run.</strong> Point it at your own file. If you tell the coordinator to keep the run status in <code>crew-run.jsonl</code>, this is the command:</p>

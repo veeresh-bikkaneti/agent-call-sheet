@@ -33,6 +33,15 @@ features/site/              Source of the project site
 mods/call-sheet-live/       Claude Code plugin: which subagent is doing what, how long it has been quiet, and a nudge you send
 ```
 
+### See your subagents (Claude Code plugin)
+
+```bash
+claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin install call-sheet-live@agent-call-sheet
+```
+
+Then type `/crew` in a session with subagents. You see what each one is doing and can nudge it. Claude Code only; what it does and does not do is in the [plugin README](mods/call-sheet-live/README.md).
+
 ### The packs
 
 | Pack | Entries | Contents |

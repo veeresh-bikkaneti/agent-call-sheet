@@ -9,7 +9,7 @@ test("a row leads with state and keeps task, parent and messages on their own li
     new Map([["aaaaaaaa1", { at: 290000, tool: "Read" }]]), new Set(["bbbbbbbb2\taaaaaaaa1"]), 300000);
   assert.deepEqual([rows[0].head, rows[0].task, rows[0].who], ["1. ▸ running · last tool Read", "“Count files”", "Explore-aaaaaaaa · under main"]);
   assert.equal(rows[1].head, "2. ▸ running · quiet 5m 0s");
-  assert.equal(rows[1].who, "Explore-bbbbbbbb · under Explore-aaaaaaaa · messaged Explore-aaaaaaaa");
+  assert.equal(rows[1].who, "Explore-bbbbbbbb · under #1 “Count files” · messaged #1 “Count files”");
 });
 
 test("numbers do not move when a status changes, and finished ones are not counted", () => {
@@ -56,4 +56,16 @@ test("a resumed agent keeps its number", () => {
   remember(known, [agent("a"), agent("b", { startTime: 1 })]);
   const after = remember(known, [agent("a", { startTime: 9 }), agent("b", { startTime: 1 })]);
   assert.deepEqual(rowsFor(after, new Map(), new Set(), 9).map((r) => r.id), ["a", "b"]);
+});
+
+test("a long call is shown, and a quick one beside it does not hide it", () => {
+  const calls = new Map([["a", new Map([[1, { tool: "Bash", since: 0 }], [2, { tool: "Read", since: 59000 }]])]]);
+  assert.equal(rowsFor([agent("a")], new Map(), new Set(), 60000, calls)[0].head, "1. ▸ running · in Bash 1m 0s, a nudge waits for it");
+  assert.equal(rowsFor([agent("a", { status: "completed" })], new Map(), new Set(), 60000, calls)[0].head, "1. ✓ completed");
+  assert.equal(rowsFor([agent("a")], new Map(), new Set(), 20000, calls)[0].head, "1. ▸ running");
+});
+
+test("an undelivered message shows on its sender, and its recipient cannot fake a field", () => {
+  const [row] = rowsFor([agent("aaaaaaaa1")], new Map(), new Set(), 0, new Map(), new Map([["aaaaaaaa1", "x · nudge sent"]]));
+  assert.equal(row.who, "Explore-aaaaaaaa · under main · not delivered to “x ' nudge sent”");
 });

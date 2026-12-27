@@ -3,6 +3,7 @@ export const MAIN = "main";
 const ACTIVE = new Set(["pending", "running", "waiting", "idle"]);
 const MARK = { waiting: "!", idle: "…", running: "▸", pending: "…", completed: "✓", failed: "×", killed: "×", ended: "?" };
 export const QUIET_SECONDS = 120;
+export const LONG_CALL_SECONDS = 30;
 
 // Control, invisible and direction-changing characters can disguise text on screen.
 export const clean = (v, max = 100) =>
@@ -37,16 +38,29 @@ export function remember(known, agents) {
   return [...known.values()];
 }
 
+// The oldest call still running, once it has run long enough to hold up a message.
+export function longCall(calls, id, now) {
+  const oldest = [...(calls.get(id)?.values() ?? [])].sort((a, b) => a.since - b.since)[0];
+  if (!oldest || now - oldest.since < LONG_CALL_SECONDS * 1000) return "";
+  return `in ${clean(oldest.tool, 32)} ${ago(now - oldest.since)}`;
+}
+
+export const recipientName = (to) => quoted(clean(to, 24));
+
 // seen: id -> { at, tool, nudgedAt }. links: Set of "from\tto" for messages actually sent.
-export function rowsFor(agents, seen, links, now) {
-  const names = new Map(agents.map((a) => [a.id, nameOf(a)]));
-  const called = (id) => names.get(id) ?? clean(id, 32);
-  return order(agents).map((a, i) => {
+// calls: id -> Map of running tool calls. failed: sender -> recipient of its last undelivered message.
+export function rowsFor(agents, seen, links, now, calls = new Map(), failed = new Map()) {
+  const sorted = order(agents);
+  // Another agent is named by its number and task: ids are not something a person can read.
+  const refs = new Map(sorted.map((a, i) => [a.id, `#${i + 1} ${quoted(clean(a.description, 24))}`]));
+  const called = (id) => (id === MAIN ? MAIN : refs.get(id) ?? clean(id, 32));
+  return sorted.map((a, i) => {
     const s = seen.get(a.id) ?? {};
     const active = isActive(a);
     const quiet = now - (s.at ?? a.startTime);
     const talked = [...links].map((l) => l.split("\t")).filter(([from]) => from === a.id).map(([, to]) => called(to));
     const join = (parts) => parts.filter(Boolean).join(" · ");
+    const inCall = active ? longCall(calls, a.id, now) : "";
     return {
       id: a.id,
       number: i + 1,
@@ -54,12 +68,18 @@ export function rowsFor(agents, seen, links, now) {
       // State first: what matters most must survive a narrow pane.
       head: join([
         `${i + 1}. ${MARK[a.status] ?? "·"} ${a.status}`,
-        active && quiet >= QUIET_SECONDS * 1000 ? `quiet ${ago(quiet)}` : "",
-        s.tool ? `last tool ${clean(s.tool, 32)}` : "",
+        inCall && `${inCall}, a nudge waits for it`,
+        !inCall && active && quiet >= QUIET_SECONDS * 1000 ? `quiet ${ago(quiet)}` : "",
+        !inCall && s.tool ? `last tool ${clean(s.tool, 32)}` : "",
         s.nudgedAt ? (s.at > s.nudgedAt ? "activity since nudge" : "nudge sent") : "",
       ]),
       task: quoted(a.description),
-      who: join([names.get(a.id), `under ${a.parentId ? called(a.parentId) : MAIN}`, talked.length ? `messaged ${talked.join(", ")}` : ""]),
+      who: join([
+        nameOf(a),
+        `under ${called(a.parentId ?? MAIN)}`,
+        talked.length ? `messaged ${talked.join(", ")}` : "",
+        failed.has(a.id) ? `not delivered to ${recipientName(failed.get(a.id))}` : "",
+      ]),
     };
   });
 }
