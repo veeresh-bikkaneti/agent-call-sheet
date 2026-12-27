@@ -4,6 +4,8 @@ Unit tests for live_debugger.py and board_server.py
 Run with: python3 tests/test_live_debugger.py
 """
 
+import contextlib
+import http.client
 import sys
 import json
 import tempfile
@@ -11,6 +13,7 @@ import os
 import subprocess
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 # Add front-door to path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "live-debugger"))
@@ -455,6 +458,127 @@ def test_eval_harness_runs():
     print("eval/run_evals.py runs and passes with zero failures")
 
 
+BOARD_SERVER = Path(__file__).parent.parent.parent / "live-debugger" / "board_server.py"
+
+
+def _board_env(**extra):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BOARD_")}
+    env.update(extra)
+    return env
+
+
+@contextlib.contextmanager
+def _board(**env):
+    """The real server on a free port; yields (base_url, run_file, startup_lines)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        run_file = os.path.join(tmp, "run.jsonl")
+        proc = subprocess.Popen(
+            [sys.executable, str(BOARD_SERVER), "--run-file", run_file, "--port", "0"],
+            stdout=subprocess.PIPE, text=True, env=_board_env(**env))
+        try:
+            lines = []
+            while not lines or not lines[-1].startswith("Authentication"):
+                lines.append(proc.stdout.readline())
+                assert lines[-1], f"server exited early: {lines}"
+            yield re.search(r"http://[^/]+", lines[0]).group(0), run_file, "".join(lines)
+        finally:
+            proc.terminate()
+            proc.wait(timeout=10)
+            proc.stdout.close()
+
+
+def _call(url, body=None, **headers):
+    """(status, headers) without following redirects or reading the body (/stream never ends)."""
+    parts = urlsplit(url)
+    conn = http.client.HTTPConnection(parts.netloc, timeout=10)
+    try:
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        target = parts.path + ("?" + parts.query if parts.query else "")
+        conn.request("GET" if body is None else "POST", target,
+                     None if body is None else json.dumps(body), headers)
+        resp = conn.getresponse()
+        return resp.status, resp.headers
+    finally:
+        conn.close()
+
+
+_NUDGE = {"agent": "Builder", "message": "Status?"}
+_READS = ("/", "/board.html", "/state", "/stream", "/sample-run.jsonl", "/real-run.jsonl",
+          "/runs/run.jsonl")
+
+
+def test_board_server_refuses_unsafe_start():
+    """A non-loopback bind needs auth plus a token; auth without a token never starts."""
+    cases = (
+        (["--host", "0.0.0.0"], {}),
+        (["--host", "0.0.0.0"], {"BOARD_AUTH_TOKEN": "s3cret"}),
+        (["--host", "0.0.0.0"], {"BOARD_AUTH": "1"}),
+        ([], {"BOARD_AUTH": "1"}),
+        ([], {"BOARD_AUTH": "1", "BOARD_AUTH_TOKEN": "  "}),
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        for args, env in cases:
+            r = subprocess.run(
+                [sys.executable, str(BOARD_SERVER), "--run-file", os.path.join(tmp, "r.jsonl"),
+                 "--port", "0", *args],
+                capture_output=True, text=True, env=_board_env(**env), timeout=10)
+            assert r.returncode != 0 and "BOARD_AUTH_TOKEN" in r.stderr, (args, env, r.stderr)
+    print("board_server refuses unsafe starts")
+
+
+def test_board_server_auth_covers_reads():
+    """With BOARD_AUTH every read needs the token: Bearer, or the cookie the ?token= link sets."""
+    with _board(BOARD_AUTH="1", BOARD_AUTH_TOKEN="s3cret") as (base, _, startup):
+        assert "s3cret" not in startup
+        for path in _READS:
+            assert _call(base + path)[0] == 401, path
+            assert _call(base + path, Authorization="Bearer s3cret")[0] == 200, path
+        assert _call(base + "/?token=wrong")[0] == 401
+        status, headers = _call(base + "/?token=s3cret")
+        assert status == 303 and headers["Location"] == "/"
+        cookie = headers["Set-Cookie"]
+        assert "HttpOnly" in cookie and "SameSite=Strict" in cookie and "s3cret" not in cookie
+        pair = cookie.split(";")[0]
+        for path in _READS:
+            assert _call(base + path, Cookie=pair)[0] == 200, path
+        assert _call(base + "/nudge", _NUDGE, Cookie=pair)[0] == 201
+        assert _call(base + "/state", Cookie=pair.split("=")[0] + "=s3cret")[0] == 401
+    print("board_server auth covers reads")
+
+
+def test_board_server_writes_always_need_token():
+    """Default loopback: reads are open, writes need the per-start token."""
+    with _board() as (base, run_file, startup):
+        token = re.search(r"\?token=([\w-]+)", startup).group(1)
+        for path in _READS:
+            assert _call(base + path)[0] == 200, path
+        for path, body in (("/nudge", _NUDGE), ("/intervene", {"action": "stop_run"}),
+                           ("/events", {"type": "heartbeat", "agent": "Builder"})):
+            assert _call(base + path, body)[0] == 401, path
+        assert os.path.getsize(run_file) == 0
+        _, headers = _call(base + "/?token=" + token)
+        assert _call(base + "/nudge", _NUDGE, Cookie=headers["Set-Cookie"].split(";")[0])[0] == 201
+        assert _call(base + "/nudge", _NUDGE, Authorization="Bearer " + token)[0] == 201
+    with _board() as (_, _, again):
+        assert token not in again  # a fresh token every start
+    print("board_server writes always need a token")
+
+
+def test_live_debugger_sends_token():
+    """LiveDebugger and InterventionClient authenticate when BOARD_AUTH_TOKEN is set."""
+    from unittest import mock
+    env = {"BOARD_AUTH": "1", "BOARD_AUTH_TOKEN": "s3cret"}
+    with _board(**env) as (base, run_file, _), mock.patch.dict(os.environ, env), \
+            tempfile.TemporaryDirectory() as tmp:
+        LiveDebugger(run_file=os.path.join(tmp, "local.jsonl"), server_url=base).heartbeat("Builder")
+        client = InterventionClient(base)
+        client.stop_run()
+        assert "Builder" in client.get_state()["agents"]
+        assert len(Path(run_file).read_text().splitlines()) == 2
+    print("live_debugger sends BOARD_AUTH_TOKEN")
+
+
 if __name__ == "__main__":
     print("Running live_debugger / board_server unit tests...\n")
 
@@ -478,5 +602,9 @@ if __name__ == "__main__":
     test_beginner_guide_exists()
     test_eval_harness_authenticates_upstream_fetch()
     test_eval_harness_runs()
+    test_board_server_refuses_unsafe_start()
+    test_board_server_auth_covers_reads()
+    test_board_server_writes_always_need_token()
+    test_live_debugger_sends_token()
 
     print("\nAll unit tests passed!")

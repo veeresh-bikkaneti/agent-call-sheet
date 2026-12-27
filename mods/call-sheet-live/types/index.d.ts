@@ -1,4 +1,4 @@
-export type CrewRow = { id: string; line: string; active: boolean };
+export type CrewRow = { id: string; number: number; active: boolean; head: string; task: string; who: string };
 
 declare module "claude-code" {
   interface PluginState {

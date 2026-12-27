@@ -10,8 +10,11 @@ to the board as lines land, folds the file for GET /state, and accepts
 status, heartbeat, nudge, and intervention lines over POST. Python
 standard library only.
 
-Authentication: optional Bearer token via BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret.
-Run only on a trusted network or tailnet when auth is disabled.
+Authentication: every POST needs a token. It is BOARD_AUTH_TOKEN if set,
+otherwise a random one per start; the printed ?token= link signs a browser
+in with a cookie. BOARD_AUTH=1 (needs BOARD_AUTH_TOKEN) protects reads too,
+and is required to bind beyond localhost. Anyone who can write the run file
+itself can still forge lines.
 """
 
 import argparse
@@ -23,11 +26,12 @@ import math
 import os
 import queue
 import secrets
+import sys
 import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 MAX_BODY = 65_536
 STATIC_JSONL = ("sample-run.jsonl", "real-run.jsonl")
@@ -42,8 +46,7 @@ RATE_LIMIT_BURST = 10         # burst allowance
 
 # Authentication configuration
 AUTH_ENABLED = os.environ.get("BOARD_AUTH", "").lower() in ("1", "true", "yes", "on")
-AUTH_TOKEN = os.environ.get("BOARD_AUTH_TOKEN", "")  # set to enable token auth
-AUTH_TOKEN_HASH = hashlib.sha256(AUTH_TOKEN.encode()).hexdigest() if AUTH_TOKEN else ""
+AUTH_TOKEN = os.environ.get("BOARD_AUTH_TOKEN", "").strip()
 AUTH_CONSTANT_TIME_COMPARE = hmac.compare_digest
 
 
@@ -513,21 +516,39 @@ class BoardHandler(BaseHTTPRequestHandler):
             return 403, "sec-fetch-site: cross-site writes are not allowed"
         return None
 
-    def _check_auth(self):
-        """Check Bearer token auth if enabled. Returns (status, error) or None."""
-        if not self.cfg.get("auth_enabled", False):
-            return None
-        auth_header = self.headers.get("Authorization", "")
-        if not auth_header.startswith("Bearer "):
-            return 401, "authorization: Bearer token required"
-        token = auth_header[7:].strip()
-        if not token:
-            return 401, "authorization: empty token"
+    def _token_matches(self, token):
         token_hash = hashlib.sha256(token.encode()).hexdigest()
-        expected_hash = self.cfg.get("auth_token_hash", "")
-        if not expected_hash or not hmac.compare_digest(token_hash, expected_hash):
-            return 401, "authorization: invalid token"
-        return None
+        return hmac.compare_digest(token_hash, self.cfg["auth_token_hash"])
+
+    def _check_auth(self):
+        """Bearer token or sign-in cookie. Returns (status, error) or None."""
+        auth_header = self.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer ") and self._token_matches(auth_header[7:].strip()):
+            return None
+        for pair in self.headers.get("Cookie", "").split(";"):
+            name, _, value = pair.strip().partition("=")
+            if name == self.cfg["cookie_name"] and hmac.compare_digest(
+                    value.encode(), self.cfg["cookie_value"].encode()):
+                return None
+        return 401, ("authorization: token required (Bearer header, or open "
+                     "the ?token= link board_server.py printed)")
+
+    def _sign_in(self):
+        """GET /?token=...: swap a valid token for the cookie. True if handled."""
+        url = urlparse(self.path)
+        if url.path not in ("/", "/board.html"):
+            return False
+        token = parse_qs(url.query).get("token", [""])[0]
+        if not self._token_matches(token):
+            return False
+        # redirect so the token does not stay in the address bar
+        self._send(303, b"", "text/plain", {
+            "Location": url.path,
+            "Cache-Control": "no-store",
+            "Set-Cookie": f"{self.cfg['cookie_name']}={self.cfg['cookie_value']}; "
+                          "Path=/; HttpOnly; SameSite=Strict",
+        })
+        return True
 
     @property
     def cfg(self):
@@ -732,8 +753,11 @@ class BoardHandler(BaseHTTPRequestHandler):
             status, message = guard
             self._error(status, message)
             return
-        # Check auth for write endpoints and /state if auth enabled
-        if method == "POST" and path in ("/events", "/nudge", "/intervene"):
+        if method == "GET" and self._sign_in():
+            return
+        # Writes always need the token; with BOARD_AUTH every GET does too.
+        if (method == "POST" and path in ("/events", "/nudge", "/intervene")) or (
+                method == "GET" and self.cfg["auth_enabled"]):
             auth = self._check_auth()
             if auth is not None:
                 status, message = auth
@@ -802,10 +826,10 @@ def main():
     parser.add_argument("--port", type=int, default=8765,
                         help="port to listen on (default: 8765)")
     parser.add_argument("--host", default="127.0.0.1",
-                        help="host to bind to (default: 127.0.0.1). Use 0.0.0.0 to expose beyond localhost (requires BOARD_AUTH).")
+                        help="host to bind to (default: 127.0.0.1). Use 0.0.0.0 to expose beyond localhost (requires BOARD_AUTH and BOARD_AUTH_TOKEN).")
     parser.add_argument("--silence", type=int, default=120,
                         help="seconds before an agent holding a claim "
-                             "counts as silent (default: 120). Set BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret to enable Bearer token auth.")
+                             "counts as silent (default: 120). Set BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret to protect reads too.")
     parser.add_argument("--extra-run", action="append", default=[],
                         help="another run file the board may open "
                              "under /runs/<name> (repeatable)")
@@ -813,6 +837,13 @@ def main():
                         help="folder holding board.html and the bundled "
                              "runs (default: this script's folder)")
     args = parser.parse_args()
+
+    if AUTH_ENABLED and not AUTH_TOKEN:
+        sys.exit("error: BOARD_AUTH is on but BOARD_AUTH_TOKEN is empty")
+    if args.host not in LOCAL_HOSTS and not AUTH_ENABLED:
+        sys.exit(f"error: --host {args.host} is beyond localhost and needs "
+                 "BOARD_AUTH=1 and a non-empty BOARD_AUTH_TOKEN")
+    token = AUTH_TOKEN or secrets.token_urlsafe(32)
 
     script_dir = Path(__file__).resolve().parent
     board_dir = Path(args.board_dir) if args.board_dir else script_dir
@@ -836,24 +867,29 @@ def main():
         "host": args.host,
         "rate_limiter": RateLimiter(),
         "auth_enabled": AUTH_ENABLED,
-        "auth_token_hash": AUTH_TOKEN_HASH,
+        "auth_token_hash": hashlib.sha256(token.encode()).hexdigest(),
+        "cookie_value": hmac.new(token.encode(), b"board-cookie", "sha256").hexdigest(),
     }
     actual_port = httpd.server_address[1]
+    # cookies are not port-scoped, so the port is part of the name
+    httpd.cfg["cookie_name"] = f"board_auth_{actual_port}"
     print(f"Board: http://{args.host}:{actual_port}/", flush=True)
     print(f"Run file: {Path(run_file).resolve()}", flush=True)
     if args.host not in LOCAL_HOSTS:
         print(
-            f"WARNING: binding beyond localhost ({args.host}) — anyone "
-            "who can reach this port can read the board and post lines. "
-            "Run only on a trusted network or tailnet.",
+            f"WARNING: binding beyond localhost ({args.host}) — plain "
+            "HTTP, so the token travels unencrypted. Run only on a trusted network or tailnet.",
             flush=True,
         )
+    link_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
+    # a token the operator chose is not echoed into terminal logs
+    shown = "<BOARD_AUTH_TOKEN>" if AUTH_TOKEN else token
+    print(f"Sign the browser in: http://{link_host}:{actual_port}/?token={shown}",
+          flush=True)
     if AUTH_ENABLED:
-        print("Authentication ENABLED (Bearer token). Set BOARD_AUTH_TOKEN env var.",
-              flush=True)
+        print("Authentication ENABLED for reads and writes.", flush=True)
     else:
-        print("Authentication DISABLED — run only on a trusted network or tailnet.",
-              flush=True)
+        print("Authentication for reads DISABLED; writes need the token.", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

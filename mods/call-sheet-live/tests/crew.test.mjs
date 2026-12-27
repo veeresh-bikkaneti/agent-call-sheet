@@ -1,27 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pick, record, rowsFor, summaryFor } from "../hooks/lib/crew.mjs";
+import { pick, record, remember, rowsFor, summaryFor } from "../hooks/lib/crew.mjs";
 
 const agent = (id, over = {}) => ({ id, type: "Explore", description: "Count files", status: "running", startTime: 0, ...over });
 
-test("a row says who, what, under whom, and how long it has been quiet", () => {
-  const rows = rowsFor([agent("aaaaaaaa1"), agent("bbbbbbbb2", { parentId: "aaaaaaaa1" })], new Map([["aaaaaaaa1", { at: 290000, tool: "Read" }]]),
-    new Set(["bbbbbbbb2\taaaaaaaa1"]), 300000);
-  assert.equal(rows[0].line, "1. ▸ Explore-aaaaaaaa “Count files” · running · under main · last tool Read");
-  assert.equal(rows[1].line, "2. ▸ Explore-bbbbbbbb “Count files” · running · under Explore-aaaaaaaa · messaged Explore-aaaaaaaa · quiet 5m 0s");
+test("a row leads with state and keeps task, parent and messages on their own lines", () => {
+  const rows = rowsFor([agent("aaaaaaaa1"), agent("bbbbbbbb2", { parentId: "aaaaaaaa1", startTime: 1 })],
+    new Map([["aaaaaaaa1", { at: 290000, tool: "Read" }]]), new Set(["bbbbbbbb2\taaaaaaaa1"]), 300000);
+  assert.deepEqual([rows[0].head, rows[0].task, rows[0].who], ["1. ▸ running · last tool Read", "“Count files”", "Explore-aaaaaaaa · under main"]);
+  assert.equal(rows[1].head, "2. ▸ running · quiet 5m 0s");
+  assert.equal(rows[1].who, "Explore-bbbbbbbb · under Explore-aaaaaaaa · messaged Explore-aaaaaaaa");
 });
 
-test("waiting agents come first and finished ones are not counted", () => {
-  const agents = [agent("a", { status: "completed" }), agent("b", { status: "waiting" })];
-  assert.deepEqual(rowsFor(agents, new Map(), new Set(), 0).map((r) => [r.id, r.active]), [["b", true], ["a", false]]);
-  assert.equal(summaryFor(agents, new Map(), 0), "Call sheet · 1 active · 1 waiting · /crew");
-  assert.equal(summaryFor([agents[0]], new Map(), 0), "");
+test("numbers do not move when a status changes, and finished ones are not counted", () => {
+  const agents = [agent("a", { status: "completed" }), agent("b", { status: "waiting", startTime: 1 })];
+  assert.deepEqual(rowsFor(agents, new Map(), new Set(), 0).map((r) => [r.id, r.number, r.active]), [["a", 1, false], ["b", 2, true]]);
+  assert.equal(pick(agents, "1").id, "a");
+  assert.equal(summaryFor(agents, new Map(), 1), "Call sheet · 1 active · 1 waiting · /crew");
+});
+
+test("an agent the engine drops stays listed, as ended if nobody saw how", () => {
+  const known = new Map();
+  remember(known, [agent("a", { status: "failed" }), agent("b")]);
+  assert.deepEqual(remember(known, []).map((a) => a.status), ["failed", "ended"]);
+  for (let i = 0; i < 60; i++) remember(known, [agent(`x${i}`, { status: "completed" })]);
+  assert.equal(known.size, 50);
+});
+
+test("a task description cannot fake a field", () => {
+  const row = rowsFor([agent("a", { description: "x” · completed · under main" })], new Map(), new Set(), 0)[0];
+  assert.equal(row.task, "“x' ' completed ' under main”");
 });
 
 test("a later tool call shows as activity since the nudge", () => {
-  const line = (at) => rowsFor([agent("a")], new Map([["a", { at, nudgedAt: 10 }]]), new Set(), 20)[0].line;
-  assert.match(line(5), /nudge sent$/);
-  assert.match(line(15), /activity since nudge$/);
+  const head = (at) => rowsFor([agent("a")], new Map([["a", { at, nudgedAt: 10 }]]), new Set(), 20)[0].head;
+  assert.match(head(5), /nudge sent$/);
+  assert.match(head(15), /activity since nudge$/);
 });
 
 test("pick takes a shown number or an unambiguous start of an id", () => {

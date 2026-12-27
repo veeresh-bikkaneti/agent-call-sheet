@@ -90,7 +90,7 @@ InterventionClient(base_url: str = "http://127.0.0.1:8765", token: str = None)
 
 ## Authentication
 
-If server has `BOARD_AUTH=1`, pass token:
+Every post to the server needs its token. Set `BOARD_AUTH_TOKEN` to the same value for the server and the client, or pass it:
 
 ```python
 dbg = LiveDebugger(run_file="x", server_url="http://host:8765", token="mysecret")

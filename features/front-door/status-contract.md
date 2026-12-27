@@ -352,6 +352,13 @@ defaults to the script's own folder).
 | `GET /stream` | A live feed (server-sent events): every complete line already in the file, a `ready` event, then each new line as it is appended. |
 | `POST /events` | Appends one status, `heartbeat`, or `nudge` line, validated first (below); a rejected line writes nothing. |
 | `POST /nudge` | Appends one server-built `nudge` line. |
+| `POST /intervene` | Appends one server-built `intervention` line. |
+
+Every POST needs a token: `BOARD_AUTH_TOKEN`, or a random one per
+start. Send it as a Bearer header, or open the `?token=` link the
+server prints, which sets a cookie. `BOARD_AUTH=1` makes reads need
+it too, and binding beyond localhost requires it. The token guards
+only the server: anyone who can write the run file can forge lines.
 
 **The marker.** The server injects one line into the board it
 serves, so the board knows it is in server mode and where to talk:

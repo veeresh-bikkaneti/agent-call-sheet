@@ -27,13 +27,13 @@ Then open `http://127.0.0.1:8765/` in your browser.
 
 ## Authentication
 
-**Disabled by default** (trusted network only). Enable Bearer token:
+Writes (`/events`, `/nudge`, `/intervene`) always need a token. With `BOARD_AUTH_TOKEN` unset, the server makes one at each start and prints a sign-in link. Reads are open on this machine only. To also require the token for reads, and to bind beyond `127.0.0.1` (the server refuses to otherwise):
 
 ```bash
 BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
 ```
 
-Then include header: `Authorization: Bearer mysecret` on all POST requests.
+Then open the printed sign-in link, or send `Authorization: Bearer mysecret`. Anyone who can write the run file can still add lines to it.
 
 ## Rate Limiting
 
@@ -88,8 +88,9 @@ Every status line requires:
 
 ## Security Notes
 
-- **No auth by default** — only run on trusted network/tailnet
-- **Enable auth** (`BOARD_AUTH=1`) when exposing beyond localhost
+- **Writes need a token** — reads are open on loopback unless `BOARD_AUTH=1`
+- **Binding beyond localhost** requires `BOARD_AUTH=1` and `BOARD_AUTH_TOKEN`
+- **The run file is trusted** — anyone who can write it can forge lines
 - **Rate limited** — prevents accidental DoS
 - **Host header validation** — blocks DNS rebinding on loopback
 - **Origin/CSRF checks** — cross-origin writes rejected

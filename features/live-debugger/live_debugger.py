@@ -34,6 +34,14 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _add_auth(req: request.Request) -> request.Request:
+    """Send BOARD_AUTH_TOKEN if set (never forwarded on a redirect)."""
+    token = os.environ.get("BOARD_AUTH_TOKEN", "").strip()
+    if token:
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    return req
+
+
 def _append_line(run_file: str, line: Dict[str, Any]) -> None:
     """Append one JSONL line atomically (single write + fsync)."""
     line_text = json.dumps(line, ensure_ascii=False)
@@ -239,7 +247,7 @@ class LiveDebugger:
             method="POST",
         )
         try:
-            with request.urlopen(req, timeout=5) as resp:
+            with request.urlopen(_add_auth(req), timeout=5) as resp:
                 if resp.status != 201:
                     # Log but don't fail — local file is source of truth
                     pass
@@ -267,7 +275,7 @@ class InterventionClient:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with request.urlopen(req, timeout=10) as resp:
+        with request.urlopen(_add_auth(req), timeout=10) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     def pause(self, agent: str, reason: str = "") -> Dict[str, Any]:
@@ -293,7 +301,7 @@ class InterventionClient:
     def get_state(self) -> Dict[str, Any]:
         """Fetch the folded state from the server (includes silent agents, open claims)."""
         url = f"{self.server_url}/state"
-        with request.urlopen(url, timeout=5) as resp:
+        with request.urlopen(_add_auth(request.Request(url)), timeout=5) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
 

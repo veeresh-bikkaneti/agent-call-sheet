@@ -3,17 +3,18 @@ import { expect, test } from 'claude-code/testing'
 const PANE = { plugin: 'call-sheet-live', component: 'Pane', requestId: 'crew', props: {}, surface: 'terminal' } as const
 const seeded = (value: object) => ({ value: { value, version: 1 } })
 const rows = [
-  { id: 'aaaaaaaa1', line: '1. ▸ Explore-aaaaaaaa “Count” · running', active: true },
-  { id: 'bbbbbbbb2', line: '2. ✓ Explore-bbbbbbbb “Read” · completed', active: false },
+  { id: 'aaaaaaaa1', number: 1, active: true, head: '1. ▸ running', task: '“Count”', who: 'Explore-aaaaaaaa · under main' },
+  { id: 'bbbbbbbb2', number: 2, active: false, head: '2. ✓ completed', task: '“Read”', who: 'Explore-bbbbbbbb · under main' },
 ]
 
 test('the pane lists every agent and offers a nudge only for active ones', async ($, on) => {
   on('state.get', () => seeded({ rows, summary: '', pending: null, notice: '' }))
   const ui = await $.ui.mount(PANE)
 
-  expect((await ui.find({ type: 'Text', text: /Explore-bbbbbbbb/ }))?.text).toBe(rows[1]!.line)
-  expect(await ui.find({ type: 'Button', text: /Nudge aaaaaaaa/ })).toBeTruthy()
-  expect(await ui.find({ type: 'Button', text: /Nudge bbbbbbbb/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /Explore-bbbbbbbb/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /2\. ✓ completed/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', text: /Nudge 1/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', text: /Nudge 2/ })).toBeFalsy()
   expect(await ui.find({ type: 'Button', text: /Send nudge/ })).toBeFalsy()
   await ui.unmount()
 })
@@ -40,6 +41,7 @@ async function pressSend($: any, on: any, status: string, presses: number) {
     return { value: { isSet: true, version: ++version } }
   })
   on('clock.now', () => ({ value: 1000 }))
+  on('session.id', () => ({ value: 'test-session' }))
   on('agent.list', () => ({ value: [{ id: 'aaaaaaaa1', type: 'Explore', description: 'Count', status, startTime: 0, tokenCount: 1 }] }))
   on('session.send', (_, e) => {
     sent.push(e.text)
@@ -75,4 +77,16 @@ test('sending again after a nudge went out says there is nothing to send', async
 
   expect(sent.length).toBe(1)
   expect(stored().notice).toBe('Nothing to send.')
+})
+
+test('words after send stop the send', async ($, on) => {
+  const sent: string[] = []
+  on('session.send', (_, e: any) => {
+    sent.push(e.text)
+    return { isDelivered: true }
+  })
+  const out: any = await $.command.run({ command: 'nudge', args: 'send 2 other', origin: { kind: 'composer' }, presentation: { isFullscreen: true } as any })
+
+  expect(out.text).toContain('Nothing was sent')
+  expect(sent.length).toBe(0)
 })

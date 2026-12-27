@@ -194,7 +194,7 @@
 <div class="cmd"><pre><code>python3 features/live-debugger/live_debugger.py --run-file demo-run.jsonl</code></pre></div>
 <div class="cmd"><pre><code>curl http://127.0.0.1:8765/state</code></pre></div>
 <div class="cmd"><pre><code>BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl --host 0.0.0.0</code></pre></div>
-<p class="see"><strong>You should see:</strong> the server prints the address it listens on, by default <code>http://127.0.0.1:8765/</code>. Open it in a browser. In our check the state address answered 200 (HTTP only, not viewed in a browser). The last command is bash syntax and turns on token auth for a wider bind.</p>
+<p class="see"><strong>You should see:</strong> the server prints the address it listens on, by default <code>http://127.0.0.1:8765/</code>, and a <code>?token=</code> sign-in link. Open that link in a browser so you can send nudges. In our check the state address answered 200 (HTTP only, not viewed in a browser). The last command is bash syntax and turns on token auth for reads too, which a wider bind requires.</p>
 <div class="q-foot"><a href="../install/#step-board">Full details</a></div>
 </article>
 
