@@ -22,7 +22,7 @@ It needs a Claude Code version that runs hooks modules. A line above the prompt 
 
 ## Use
 
-- `/crew` opens the pane: for each subagent its state, how long it has been quiet (shown after 2 minutes) or the call it has been inside for 30 seconds or more, its last tool, task, type, parent, the agents it messaged and whether its last message failed to arrive. Other agents are named by number and task. Numbers follow start order. Ended agents stay listed for the session (the 50 most recent); `ended` means it left Claude Code's list before the pane saw how.
+- `/crew` opens the pane: for each subagent its state, how long it has been quiet (shown after 2 minutes) or the call it has been inside for 30 seconds or more, its last tool, task, type, parent, the agents it messaged and a message of its that failed to arrive. Other agents are named by number and task. Numbers follow start order. Ended agents stay listed for the session (the 50 most recent); `ended` means it left Claude Code's list before the pane saw how.
 - Press **Nudge** on a row, or type `/nudge 1 your message`. You see the exact text first. **Send nudge**, or `/nudge send`, delivers it; `/nudge cancel` drops it.
 
 A nudge is sent only when you confirm it, goes to one agent, is never retried, and tells that agent it grants no permissions or approvals. The main conversation is told what you sent.

@@ -1,6 +1,6 @@
 // The crew pane: who is working on what, under whom, and a nudge that only a person can send.
 import { atom, read, update } from "claude-code";
-import { MAIN, clean, isActive, longCall, pick, recipientName, record, remember, rowText, rowsFor, summaryFor, titleOf } from "./lib/crew.mjs";
+import { MAIN, clean, isActive, longCall, noteDelivery, outlived, pick, recipientName, record, remember, rowText, rowsFor, summaryFor, titleOf } from "./lib/crew.mjs";
 
 const view = atom({ plugin: "call-sheet-live", key: "view" }, { rows: [], summary: "", pending: null, notice: "", sent: null, undelivered: "" });
 const PANE = "crew";
@@ -43,33 +43,33 @@ async function refresh($, state) {
   const now = await $.clock.now();
   // /clear starts a new session: its pane starts empty.
   const session = await $.session.id();
-  if (state.session !== session) {
-    state.session = session;
+  // On the first look there is nothing to drop, and hooks may already have recorded calls.
+  if (state.session !== undefined && state.session !== session) {
     state.known.clear();
     state.seen.clear();
     state.links.clear();
     state.failed.clear();
     state.calls.clear();
   }
+  state.session = session;
   const agents = remember(state.known, listed);
-  const ended = new Set();
   for (const a of agents) {
     const s = state.seen.get(a.id) ?? { at: now };
     if (a.tokenCount !== s.tokens && s.tokens !== undefined) s.at = now;
     s.tokens = a.tokenCount;
     state.seen.set(a.id, s);
     if (s.status !== a.status) {
-      if (s.status !== undefined && !isActive(a)) ended.add(a.id);
+      if (s.status !== undefined && !isActive(a)) s.endedAt = now;
       s.status = a.status;
       await note($, state, { event: "agent", agent: a.id, parent: a.parentId ?? MAIN, type: a.type, status: a.status });
     }
   }
   const rows = rowsFor(agents, state.seen, state.links, now, state.calls, state.failed);
-  const summary = summaryFor(agents, state.seen, now);
+  const summary = summaryFor(agents, state.seen, now, state.calls);
   const undelivered = state.failed.has(MAIN) ? `Not delivered: main to ${recipientName(state.failed.get(MAIN))}` : "";
   await update($, view, (v) => {
-    // "Nudge sent" goes once its agent does something else or ends; other notices stay.
-    const stale = v.sent && (ended.has(v.sent.id) || (state.seen.get(v.sent.id)?.at ?? 0) > v.sent.at);
+    // Only the "Nudge sent" notice expires; a draft or another notice stays.
+    const stale = outlived(v.sent, state.seen.get(v.sent?.id));
     if (!stale && v.summary === summary && v.undelivered === undelivered && JSON.stringify(v.rows) === JSON.stringify(rows)) return v;
     return { ...v, rows, summary, undelivered, ...(stale && { notice: "", sent: null }) };
   });
@@ -185,11 +185,9 @@ export const register = (on) => {
   // Messages between agents are the collaboration the pane shows. Their text is not kept.
   on("session.send", async ($, e, next) => {
     const result = await next(e);
-    if (e.origin?.kind !== "plugin" && result?.isDelivered === false) {
-      // Shown, not logged: the recipient is text someone wrote.
-      state.failed.set(e.agentId ?? MAIN, e.to);
-    } else if (e.origin?.kind !== "plugin") {
-      state.failed.delete(e.agentId ?? MAIN);
+    // Failures are shown, not logged: the recipient is text someone wrote.
+    if (e.origin?.kind !== "plugin") noteDelivery(state.failed, e.agentId ?? MAIN, e.to, result?.isDelivered !== false);
+    if (e.origin?.kind !== "plugin" && result?.isDelivered !== false) {
       try {
         const to = await recipient($, e.to);
         const from = e.agentId ?? MAIN;

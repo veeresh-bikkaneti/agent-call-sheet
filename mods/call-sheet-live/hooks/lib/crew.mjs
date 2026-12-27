@@ -47,6 +47,15 @@ export function longCall(calls, id, now) {
 
 export const recipientName = (to) => quoted(clean(to, 24));
 
+// A failure stays until a message to that same recipient arrives.
+export function noteDelivery(failed, from, to, delivered) {
+  if (!delivered) failed.set(from, to);
+  else if (failed.get(from) === to) failed.delete(from);
+}
+
+// "Nudge sent" is over once its agent has acted or ended since.
+export const outlived = (sent, s) => Boolean(sent && s && (s.at > sent.at || s.endedAt >= sent.at));
+
 // seen: id -> { at, tool, nudgedAt }. links: Set of "from\tto" for messages actually sent.
 // calls: id -> Map of running tool calls. failed: sender -> recipient of its last undelivered message.
 export function rowsFor(agents, seen, links, now, calls = new Map(), failed = new Map()) {
@@ -87,11 +96,12 @@ export function rowsFor(agents, seen, links, now, calls = new Map(), failed = ne
 export const rowText = (r) => `${r.head}\n   ${r.task}\n   ${r.who}`;
 export const titleOf = (a) => `${nameOf(a)} ${quoted(a.description)}`;
 
-export function summaryFor(agents, seen, now) {
+export function summaryFor(agents, seen, now, calls = new Map()) {
   const active = agents.filter(isActive);
   if (active.length === 0) return "";
   const waiting = active.filter((a) => a.status === "waiting").length;
-  const quiet = active.filter((a) => now - (seen.get(a.id)?.at ?? a.startTime) >= QUIET_SECONDS * 1000).length;
+  // One inside a long call is shown as that, not as quiet.
+  const quiet = active.filter((a) => !longCall(calls, a.id, now) && now - (seen.get(a.id)?.at ?? a.startTime) >= QUIET_SECONDS * 1000).length;
   return ["Call sheet", `${active.length} active`, waiting ? `${waiting} waiting` : "", quiet ? `${quiet} quiet` : "", "/crew"]
     .filter(Boolean)
     .join(" · ");

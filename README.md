@@ -63,7 +63,7 @@ The older pages (the 3D explorer, the Tactical Ops page, the archived game docs 
 
 ## New here? Start with the beginner docs
 
-**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board. The plan for shipping the kit as Claude Code plugins is in [`features/docs/PLUGIN-ROADMAP.md`](features/docs/PLUGIN-ROADMAP.md).
+**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board. The roadmap for the Claude Code plugin is in [`features/docs/PLUGIN-ROADMAP.md`](features/docs/PLUGIN-ROADMAP.md).
 
 
 ## Set up and use

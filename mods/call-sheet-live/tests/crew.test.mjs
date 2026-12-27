@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pick, record, remember, rowsFor, summaryFor } from "../hooks/lib/crew.mjs";
+import { noteDelivery, outlived, pick, record, remember, rowsFor, summaryFor } from "../hooks/lib/crew.mjs";
 
 const agent = (id, over = {}) => ({ id, type: "Explore", description: "Count files", status: "running", startTime: 0, ...over });
 
@@ -68,4 +68,26 @@ test("a long call is shown, and a quick one beside it does not hide it", () => {
 test("an undelivered message shows on its sender, and its recipient cannot fake a field", () => {
   const [row] = rowsFor([agent("aaaaaaaa1")], new Map(), new Set(), 0, new Map(), new Map([["aaaaaaaa1", "x · nudge sent"]]));
   assert.equal(row.who, "Explore-aaaaaaaa · under main · not delivered to “x ' nudge sent”");
+});
+
+test("a failed message is cleared only by one that reaches the same recipient", () => {
+  const failed = new Map();
+  noteDelivery(failed, "a", "nobody", false);
+  noteDelivery(failed, "a", "main", true);
+  assert.equal(failed.get("a"), "nobody");
+  noteDelivery(failed, "a", "nobody", true);
+  assert.equal(failed.size, 0);
+});
+
+test("the sent notice expires on later activity or an end, not on an earlier one", () => {
+  const sent = { id: "a", at: 10 };
+  assert.equal(outlived(sent, { at: 5, endedAt: 9 }), false);
+  assert.equal(outlived(sent, { at: 11 }), true);
+  assert.equal(outlived(sent, { at: 5, endedAt: 10 }), true);
+  assert.equal(outlived(null, { at: 11 }), false);
+});
+
+test("an agent inside a long call is not also counted as quiet", () => {
+  const calls = new Map([["a", new Map([[1, { tool: "Bash", since: 0 }]])]]);
+  assert.equal(summaryFor([agent("a")], new Map(), 200000, calls), "Call sheet · 1 active · /crew");
 });
