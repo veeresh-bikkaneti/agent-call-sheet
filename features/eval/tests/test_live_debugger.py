@@ -506,6 +506,7 @@ def _call(url, body=None, **headers):
         conn.close()
 
 
+_WRITES = ("/nudge", "/intervene", "/events")
 _NUDGE = {"agent": "Builder", "message": "Status?"}
 _READS = ("/", "/board.html", "/state", "/stream", "/sample-run.jsonl", "/real-run.jsonl",
           "/runs/run.jsonl")
@@ -587,14 +588,19 @@ def test_board_server_refuses_foreign_requests():
     with _board(BOARD_AUTH_TOKEN="s3cret") as (base, run_file, _):
         good = {"Authorization": "Bearer s3cret"}
         assert _call(base + "/state", Host="evil.example")[0] == 403
-        for extra, expected in (
+        cases = (
             ({"Host": "evil.example"}, 403),
+            ({"Host": "127.0.0.1.evil.example"}, 403),
             ({"Origin": "http://evil.example"}, 403),
             ({"Origin": "null"}, 403),
             ({"Sec-Fetch-Site": "cross-site"}, 403),
             ({"Content-Type": "text/plain"}, 415),
-        ):
-            assert _call(base + "/nudge", _NUDGE, **good, **extra)[0] == expected, extra
+            ({"Content-Type": "application/x-www-form-urlencoded"}, 415),
+            ({"Content-Type": ""}, 415),
+        )
+        for path in _WRITES:
+            for extra, expected in cases:
+                assert _call(base + path, _NUDGE, **good, **extra)[0] == expected, (path, extra)
         assert os.path.getsize(run_file) == 0
     print("board_server refuses foreign hosts and cross-site writes")
 
@@ -638,6 +644,8 @@ def test_board_server_rate_limits_writes():
     with _board(BOARD_AUTH_TOKEN="s3cret") as (base, _, _):
         codes = [_call(base + "/nudge", _NUDGE, Authorization="Bearer s3cret")[0] for _ in range(71)]
         assert codes == [201] * 70 + [429], codes
+        for path in _WRITES:  # one allowance per client, whichever endpoint
+            assert _call(base + path, _NUDGE, Authorization="Bearer s3cret")[0] == 429, path
     print("board_server rate limits writes")
 
 
