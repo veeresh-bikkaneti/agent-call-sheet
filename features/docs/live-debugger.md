@@ -116,7 +116,7 @@ curl -X POST http://127.0.0.1:8765/events \
 **Required fields:** `agent`, `task`, `phase`, `status`, `artifact`
 **Optional fields:** `cost` (number), `cost_unit` (string, default "USD")
 
-**Response:** `200 OK` with `{"ok": true}`
+**Response:** `201 Created` with the stored line
 
 ---
 
@@ -150,7 +150,7 @@ curl -X POST http://127.0.0.1:8765/nudge \
 
 **Fields:** `agent` (string, required), `message` (string, required)
 
-**Response:** `200 OK` with `{"ok": true, "nudged": "Builder"}`
+**Response:** `201 Created` with the stored nudge
 
 ---
 
@@ -163,7 +163,7 @@ Execute a mid-run intervention. Five actions available:
 | `pause` | Pause an agent | `agent` |
 | `resume` | Resume a paused agent | `agent` |
 | `redirect` | Change agent's task/phase | `agent`, `new_task`, `new_phase` |
-| `reassign` | Move task to different agent | `agent`, `new_agent` |
+| `reassign` | Move task to different agent | `from_agent`, `to_agent`, `task` |
 | `stop_run` | End the entire run | (none) |
 
 ```bash
@@ -183,7 +183,7 @@ curl -X POST http://127.0.0.1:8765/intervene \
 curl -X POST http://127.0.0.1:8765/intervene \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $BOARD_AUTH_TOKEN" \
-  -d '{"action": "reassign", "agent": "Builder", "new_agent": "Reviewer"}'
+  -d '{"action": "reassign", "from_agent": "Builder", "to_agent": "Reviewer", "task": "Review the build"}'
 
 # Stop the entire run
 curl -X POST http://127.0.0.1:8765/intervene \
@@ -192,7 +192,7 @@ curl -X POST http://127.0.0.1:8765/intervene \
   -d '{"action": "stop_run"}'
 ```
 
-**Response:** `200 OK` with intervention result
+**Response:** `201 Created` with the stored intervention
 
 ---
 
@@ -256,16 +256,16 @@ from live_debugger import InterventionClient
 client = InterventionClient("http://127.0.0.1:8765")
 
 # Pause an agent
-client.intervene("pause", agent="Builder")
+client.pause("Builder")
 
 # Redirect
-client.intervene("redirect", agent="Builder", new_task="Fix tests", new_phase="TEST")
+client.redirect("Builder", "Fix tests", "TEST")
 
 # Reassign
-client.intervene("reassign", agent="Builder", new_agent="Reviewer")
+client.reassign("Builder", "Reviewer", "Review the build")
 
 # Stop run
-client.intervene("stop_run")
+client.stop_run()
 ```
 
 ---
@@ -349,7 +349,7 @@ dbg.nudge(agent="Builder", message="Status?")
 # On critical issue, intervene
 from live_debugger import InterventionClient
 client = InterventionClient("http://localhost:8765")
-client.intervene("pause", agent="Builder")
+client.pause("Builder")
 
 dbg.end_run()
 ```

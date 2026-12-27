@@ -90,15 +90,13 @@ InterventionClient(base_url: str = "http://127.0.0.1:8765", token: str = None)
 
 ## Authentication
 
-Every post to the server needs its token. Set `BOARD_AUTH_TOKEN` to the same value for the server and the client, or pass it:
+Every post to the server needs its token. Set `BOARD_AUTH_TOKEN` to the same value for the server and the client:
 
-```python
-dbg = LiveDebugger(run_file="x", server_url="http://host:8765", token="mysecret")
-# or
-client = InterventionClient("http://host:8765", token="mysecret")
+```bash
+export BOARD_AUTH_TOKEN=mysecret
 ```
 
-Adds `Authorization: Bearer mysecret` header.
+`LiveDebugger` and `InterventionClient` read it and send `Authorization: Bearer mysecret`.
 
 ## Rate Limiting
 

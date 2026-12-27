@@ -50,3 +50,10 @@ test("the log drops every field and value that could carry someone's text", () =
   const out = JSON.parse(record({ event: "nudge", agent: "a1", status: "sent", text: "secret", description: "x", tool: "rm -rf /", to: "two words" }, 0));
   assert.deepEqual(out, { v: 1, ts: "1970-01-01T00:00:00.000Z", event: "nudge", agent: "a1", status: "sent" });
 });
+
+test("a resumed agent keeps its number", () => {
+  const known = new Map();
+  remember(known, [agent("a"), agent("b", { startTime: 1 })]);
+  const after = remember(known, [agent("a", { startTime: 9 }), agent("b", { startTime: 1 })]);
+  assert.deepEqual(rowsFor(after, new Map(), new Set(), 9).map((r) => r.id), ["a", "b"]);
+});

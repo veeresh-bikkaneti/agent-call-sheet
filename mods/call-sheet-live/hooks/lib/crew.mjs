@@ -27,7 +27,8 @@ const KEEP = 50;
 // one that vanished while active ended in a way nobody saw.
 export function remember(known, agents) {
   const listed = new Set(agents.map((a) => a.id));
-  for (const a of agents) known.set(a.id, a);
+  // A resumed agent reports a new start time; keep the first, so its number stays put.
+  for (const a of agents) known.set(a.id, { ...a, startTime: known.get(a.id)?.startTime ?? a.startTime });
   for (const [id, a] of known) if (!listed.has(id) && isActive(a)) known.set(id, { ...a, status: "ended" });
   for (const [id, a] of known) {
     if (known.size <= KEEP) break;

@@ -884,7 +884,8 @@ def main():
     link_host = "127.0.0.1" if args.host == "0.0.0.0" else args.host
     # a token the operator chose is not echoed into terminal logs
     shown = "<BOARD_AUTH_TOKEN>" if AUTH_TOKEN else token
-    print(f"Sign the browser in: http://{link_host}:{actual_port}/?token={shown}",
+    print(f"Sign the browser in: http://{link_host}:{actual_port}/?token={shown}"
+          + (" (URL-encode the token if it has special characters)" if AUTH_TOKEN else ""),
           flush=True)
     if AUTH_ENABLED:
         print("Authentication ENABLED for reads and writes.", flush=True)
