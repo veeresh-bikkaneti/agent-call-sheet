@@ -65,7 +65,7 @@ python3 features/paperclip-bridge/bootstrap.py --template review-crew --dest ~/.
 ### Option A: Quick test with sample data
 ```bash
 python3 features/live-debugger/board_server.py --run-file features/live-debugger/sample-run.jsonl
-# Open http://127.0.0.1:8765
+# Open the "Sign the browser in" link it prints
 ```
 
 ### Option B: Watch a real crew run
@@ -74,7 +74,7 @@ python3 features/live-debugger/board_server.py --run-file features/live-debugger
 python3 features/live-debugger/board_server.py --run-file crew-run.jsonl
 
 # In another: run your crew (the orchestrator writes to crew-run.jsonl)
-# The dashboard updates live — nudge silent agents, intervene mid-run
+# Open the printed sign-in link; the dashboard updates live — nudge silent agents, intervene mid-run
 ```
 
 **Intervention actions:** `pause`, `resume`, `redirect`, `reassign`, `stop_run`
@@ -123,7 +123,7 @@ A: Apache-2.0 for original material. Third-party skills keep their licenses (MIT
 A: Yes. The orchestrator works purely via the starter prompt. The dashboard is optional.
 
 **Q: Is there authentication on the board server?**
-A: Optional. Set `BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret` for Bearer token auth. Default: no auth (trusted network only).
+A: Sending nudges or other lines always needs a token: open the `?token=` link the server prints. Reading is open on localhost unless you set `BOARD_AUTH=1 BOARD_AUTH_TOKEN=secret`, which is required to bind beyond localhost. Anyone who can write the run file can still forge lines.
 
 ---
 

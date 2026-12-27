@@ -123,9 +123,9 @@
 <li>Agents <strong>append</strong> lines; a newer line for the same agent replaces its older one on screen. That is the whole data model, so it works while the crew is mid-task rather than only after it finishes.</li>
 <li>The server pushes updates to the browser as a live stream, and you can send a <strong>nudge</strong> to an agent that has gone quiet.</li>
 <li><strong>Timeouts:</strong> an agent that holds a task claim and says nothing for <code>--silence</code> seconds (default 120) counts as silent. Change it with <code>--silence N</code>.</li>
-<li>If you leave the default, the server only listens on your own machine (<code>127.0.0.1</code>). Binding wider with <code>--host 0.0.0.0</code> prints a warning and requires token auth, which is switched on through the <code>BOARD_AUTH</code> environment variables.</li>
+<li>If you leave the default, the server only listens on your own machine (<code>127.0.0.1</code>). Sending nudges or other lines always needs a token: open the <code>?token=</code> link the server prints. Binding wider with <code>--host 0.0.0.0</code> refuses to start unless <code>BOARD_AUTH=1</code> and <code>BOARD_AUTH_TOKEN</code> are set, which also protects reads. Anyone who can write the run file can still forge lines.</li>
 </ul>
-<p class="tag warn">Not verified by this docs build (NOT RUN: the token-auth setup was read from the help text and source, not executed)</p>
+<p class="tag warn">Not verified by this docs build (NOT RUN by this docs build: this exact command was not executed; token auth is covered by <code>features/eval/tests/test_live_debugger.py</code>)</p>
 <div class="codeblock"><pre><code>BOARD_AUTH=1 BOARD_AUTH_TOKEN=mysecret python3 features/live-debugger/board_server.py --run-file crew-run.jsonl --host 0.0.0.0</code></pre></div>
 <p class="small">That is bash syntax. On PowerShell, set <code>$env:BOARD_AUTH=1</code> and <code>$env:BOARD_AUTH_TOKEN</code> first, then run the same <code>python</code> command.</p>
 <p>No server wanted? <code>features/live-debugger/board.html</code> can replay a run file by hand in a browser. We did not open it for this build, so treat that route as not verified here.</p>

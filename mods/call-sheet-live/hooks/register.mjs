@@ -1,6 +1,6 @@
 // The crew pane: who is working on what, under whom, and a nudge that only a person can send.
 import { atom, read, update } from "claude-code";
-import { MAIN, clean, isActive, nameOf, pick, record, rowsFor, summaryFor } from "./lib/crew.mjs";
+import { MAIN, clean, isActive, pick, record, remember, rowText, rowsFor, summaryFor, titleOf } from "./lib/crew.mjs";
 
 const view = atom({ plugin: "call-sheet-live", key: "view" }, { rows: [], summary: "", pending: null, notice: "" });
 const PANE = "crew";
@@ -39,8 +39,17 @@ async function recipient($, to) {
 }
 
 async function refresh($, state) {
-  const agents = await $.agent.list();
+  const listed = await $.agent.list();
   const now = await $.clock.now();
+  // /clear starts a new session: its pane starts empty.
+  const session = await $.session.id();
+  if (state.session !== session) {
+    state.session = session;
+    state.known.clear();
+    state.seen.clear();
+    state.links.clear();
+  }
+  const agents = remember(state.known, listed);
   for (const a of agents) {
     const s = state.seen.get(a.id) ?? { at: now };
     if (a.tokenCount !== s.tokens && s.tokens !== undefined) s.at = now;
@@ -70,7 +79,7 @@ async function prepare($, state, query, text) {
   const agent = pick(agents, query);
   if (!agent) return say($, `No single agent matches “${clean(query, 40)}”.`);
   const pending = { id: agent.id, text: clean(text, 500) || DEFAULT_NUDGE, finished: !isActive(agent) };
-  await say($, `Nudge ${nameOf(agent)}?`, pending);
+  await say($, `Nudge ${titleOf(agent)}?`, pending);
 }
 
 async function send($, state) {
@@ -85,7 +94,7 @@ async function send($, state) {
   if (!pending) return;
   let agent;
   try {
-    agent = (await $.agent.list()).find((a) => a.id === pending.id);
+    agent = remember(state.known, await $.agent.list()).find((a) => a.id === pending.id);
   } catch {
     return say($, "The agent list could not be read. Nothing was sent.", pending);
   }
@@ -123,7 +132,7 @@ async function send($, state) {
 }
 
 export const register = (on) => {
-  const state = { seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
+  const state = { known: new Map(), session: undefined, seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
 
   on("session.start", async ($, e, next) => {
     await $.command.register({ name: "crew", description: "Show the subagent pane" });
@@ -172,10 +181,14 @@ export const register = (on) => {
   on("command.run", { command: "nudge" }, async ($, e) => {
     if (!PERSON.has(e.origin?.kind)) return { text: "Only the person at the keyboard can send a nudge." };
     const [first = "", ...rest] = e.args.trim().split(/\s+/);
+    // "/nudge send 2 ..." is a mistake, not a confirmation of an older draft.
+    if ((first === "send" || first === "cancel") && rest.length) {
+      return { text: `Nothing was sent: /nudge ${first} takes no other words.` };
+    }
     if (first === "send") await send($, state);
     else if (first === "cancel") await say($, "Cancelled. Nothing was sent.");
     else if (first) await prepare($, state, first, rest.join(" "));
-    else return { text: (await refresh($, state), (await read($, view)).rows.map((r) => r.line).join("\n")) || "No subagents yet." };
+    else return { text: (await refresh($, state), (await read($, view)).rows.map(rowText).join("\n")) || "No subagents yet." };
     const { notice, pending } = await read($, view);
     return { text: pending ? `${notice}\n“${pending.text}”\n${pending.finished ? "It has finished; sending resumes it.\n" : ""}/nudge send or /nudge cancel` : notice };
   });
@@ -183,20 +196,24 @@ export const register = (on) => {
   on("ui.render", { component: "Pane", requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e);
     const { rows, pending, notice } = await read($, view);
+    // The draft and its buttons come first, so a long list cannot push them off screen.
     return h(
       Box,
       { flexDirection: "column" },
-      rows.length === 0 && h(Text, { dimColor: true }, "No subagents yet."),
-      ...rows.map((r) =>
-        h(Box, { key: r.id, gap: 1 },
-          h(Text, { dimColor: !r.active, wrap: "truncate-end" }, r.line),
-          r.active && h(Button, { key: `nudge-${r.id}`, label: `Nudge ${r.id.slice(0, 8)}`, onPress: () => prepare($, state, r.id, "") }),
-        )),
       notice && h(Text, {}, notice),
       pending && h(Text, { dimColor: true }, `“${pending.text}”${pending.finished ? " (finished; sending resumes it)" : ""}`),
       pending && h(Box, { gap: 1 },
         h(Button, { key: "send", label: "Send nudge", onPress: () => send($, state) }),
         h(Button, { key: "cancel", label: "Cancel", onPress: () => say($, "Cancelled. Nothing was sent.") })),
+      rows.length === 0 && h(Text, { dimColor: true }, "No subagents yet."),
+      ...rows.map((r) =>
+        h(Box, { key: r.id, flexDirection: "column" },
+          h(Box, { gap: 1 },
+            h(Text, { dimColor: !r.active, wrap: "wrap" }, r.head),
+            r.active && h(Button, { key: `nudge-${r.id}`, label: `Nudge ${r.number}`, onPress: () => prepare($, state, r.id, "") })),
+          h(Text, { dimColor: true, wrap: "wrap" }, `   ${r.task}`),
+          h(Text, { dimColor: true, wrap: "wrap" }, `   ${r.who}`),
+        )),
     );
   });
 

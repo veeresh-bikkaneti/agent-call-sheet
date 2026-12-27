@@ -48,18 +48,21 @@ dbg.end_run()
 High-level coordinator: writes to local JSONL **and** posts to board server.
 
 ```python
-LiveDebugger(run_file: str, server_url: str = "http://127.0.0.1:8765")
+LiveDebugger(run_file: str, server_url: str = None)
 ```
+
+Without `server_url` it only writes the run file.
 
 **Methods:**
 
 | Method | Description |
 |--------|-------------|
-| `start_run(run_id: str)` | Initialize run file, write header |
-| `event(agent, task, phase, status, artifact, **kwargs)` | Emit status line (local + server) |
-| `nudge(agent: str, message: str)` | Send nudge to silent agent |
-| `intervene(action: str, **kwargs)` | Pause/redirect/reassign/stop_run |
-| `end_run()` | Finalize run file |
+| `start_run(name, description="")` | Initialize run file, write header |
+| `event(agent, task, phase, status, artifact, ...)` | Emit status line (local + server) |
+| `heartbeat(agent)` | Mark an agent as still working |
+| `nudge(agent, message)` | Send nudge to silent agent |
+| `intervention(action, agent, payload=None)` | Record an intervention |
+| `end_run(summary="")` | Finalize run file |
 
 **Event kwargs (optional):**
 - `say`, `waiting_on`, `blocked_by` (strings)
@@ -70,16 +73,19 @@ LiveDebugger(run_file: str, server_url: str = "http://127.0.0.1:8765")
 Low-level HTTP client for direct server calls.
 
 ```python
-InterventionClient(base_url: str = "http://127.0.0.1:8765", token: str = None)
+InterventionClient(server_url: str)
 ```
 
 **Methods:**
 
 | Method | Description |
 |--------|-------------|
-| `post_event(line: dict)` | POST `/events` |
-| `post_nudge(agent: str, message: str, from_: str = "owner")` | POST `/nudge` |
-| `post_intervention(action: str, **kwargs)` | POST `/intervene` |
+| `pause(agent, reason="")` | POST `/intervene` |
+| `resume(agent)` | POST `/intervene` |
+| `redirect(agent, new_task, new_phase="BUILD")` | POST `/intervene` |
+| `reassign(from_agent, to_agent, task)` | POST `/intervene` |
+| `stop_run(reason="")` | POST `/intervene` |
+| `get_state()` | GET `/state` |
 
 **Intervention actions:**
 - `pause` — `agent` required
@@ -90,36 +96,30 @@ InterventionClient(base_url: str = "http://127.0.0.1:8765", token: str = None)
 
 ## Authentication
 
-If server has `BOARD_AUTH=1`, pass token:
+Every post to the server needs its token. Set `BOARD_AUTH_TOKEN` to the same value for the server and the client:
 
-```python
-dbg = LiveDebugger(run_file="x", server_url="http://host:8765", token="mysecret")
-# or
-client = InterventionClient("http://host:8765", token="mysecret")
+```bash
+export BOARD_AUTH_TOKEN=mysecret
 ```
 
-Adds `Authorization: Bearer mysecret` header.
+`LiveDebugger` and `InterventionClient` read it and send `Authorization: Bearer mysecret`.
 
 ## Rate Limiting
 
-Server enforces **60 req/min + 10 burst**. Client does not retry — handle `429` yourself:
-
-```python
-try:
-    dbg.event(...)
-except Exception as e:
-    if "429" in str(e):
-        # back off and retry
-```
+Server enforces **60 req/min + 10 burst**. Neither class retries.
 
 ## Error Handling
 
-All methods raise on:
-- Network errors
-- HTTP 4xx/5xx (includes server error body)
-- Invalid JSON responses
+`LiveDebugger` writes the run file and ignores a failed post, so a missing or wrong token, a `429` or a stopped server drops posts to the server without an error. Check the board if lines do not show up.
 
-Wrap calls in try/except for production use.
+`InterventionClient` raises on network errors, HTTP 4xx/5xx and invalid JSON; wrap its calls in try/except:
+
+```python
+try:
+    client.pause("Builder")
+except Exception as e:
+    print("not delivered:", e)
+```
 
 ## Integration Example
 
@@ -165,7 +165,7 @@ class MyAgent:
 
 ## Security
 
-- **No auth by default** — pass `token` if server requires it
+- **Posts need a token** — set `BOARD_AUTH_TOKEN` for the server and the client
 - **Rate limited** — server returns 429, client does not auto-retry
 - **Standard library only** — no supply chain risk
 
