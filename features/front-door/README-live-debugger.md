@@ -106,24 +106,20 @@ export BOARD_AUTH_TOKEN=mysecret
 
 ## Rate Limiting
 
-Server enforces **60 req/min + 10 burst**. Client does not retry — handle `429` yourself:
-
-```python
-try:
-    dbg.event(...)
-except Exception as e:
-    if "429" in str(e):
-        # back off and retry
-```
+Server enforces **60 req/min + 10 burst**. Neither class retries.
 
 ## Error Handling
 
-All methods raise on:
-- Network errors
-- HTTP 4xx/5xx (includes server error body)
-- Invalid JSON responses
+`LiveDebugger` writes the run file and ignores a failed post, so a missing or wrong token, a `429` or a stopped server drops posts to the server without an error. Check the board if lines do not show up.
 
-Wrap calls in try/except for production use.
+`InterventionClient` raises on network errors, HTTP 4xx/5xx and invalid JSON; wrap its calls in try/except:
+
+```python
+try:
+    client.pause("Builder")
+except Exception as e:
+    print("not delivered:", e)
+```
 
 ## Integration Example
 
