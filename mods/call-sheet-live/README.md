@@ -3,25 +3,26 @@
 See which Claude Code subagent is doing what, how long it has been quiet, and nudge it yourself.
 
 ```
-1. ▸ running · quiet 3m 12s · last tool Grep   [ Nudge 1 ]
+1. ▸ running · in Bash 3m 12s, a nudge waits for it   [ Nudge 1 ]
    “Audit the auth module”
    general-purpose-a4363451 · under main
 2. ✓ completed · last tool Read
    “Count lines”
-   Explore-ad4c57c0 · under main
+   Explore-ad4c57c0 · under #1 “Audit the auth module”
 ```
 
 ## Install
 
-```
-/plugin install call-sheet-live --marketplace veeresh-bikkaneti/agent-call-sheet
+```bash
+claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin install call-sheet-live@agent-call-sheet
 ```
 
 It needs a Claude Code version that runs hooks modules. A line above the prompt appears while subagents are active.
 
 ## Use
 
-- `/crew` opens the pane: for each subagent its state, how long it has been quiet (shown after 2 minutes), its last tool, task, type, parent and the agents it messaged. Numbers follow start order. Ended agents stay listed for the session (the 50 most recent); `ended` means it left Claude Code's list before the pane saw how.
+- `/crew` opens the pane: for each subagent its state, how long it has been quiet (shown after 2 minutes) or the call it has been inside for 30 seconds or more, its last tool, task, type, parent, the agents it messaged and a message of its that failed to arrive. Other agents are named by number and task. Numbers follow start order. Ended agents stay listed for the session (the 50 most recent); `ended` means it left Claude Code's list before the pane saw how.
 - Press **Nudge** on a row, or type `/nudge 1 your message`. You see the exact text first. **Send nudge**, or `/nudge send`, delivers it; `/nudge cancel` drops it.
 
 A nudge is sent only when you confirm it, goes to one agent, is never retried, and tells that agent it grants no permissions or approvals. The main conversation is told what you sent.

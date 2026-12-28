@@ -1,8 +1,8 @@
 // The crew pane: who is working on what, under whom, and a nudge that only a person can send.
 import { atom, read, update } from "claude-code";
-import { MAIN, clean, isActive, pick, record, remember, rowText, rowsFor, summaryFor, titleOf } from "./lib/crew.mjs";
+import { MAIN, clean, isActive, longCall, noteDelivery, outlived, pick, recipientName, record, remember, rowText, rowsFor, summaryFor, titleOf } from "./lib/crew.mjs";
 
-const view = atom({ plugin: "call-sheet-live", key: "view" }, { rows: [], summary: "", pending: null, notice: "" });
+const view = atom({ plugin: "call-sheet-live", key: "view" }, { rows: [], summary: "", pending: null, notice: "", sent: null, undelivered: "" });
 const PANE = "crew";
 const PERSON = new Set(["composer", "bridge"]);
 const DEFAULT_NUDGE = "Status check: say what you are doing and what is blocking you, then continue or finish with what you have.";
@@ -43,12 +43,15 @@ async function refresh($, state) {
   const now = await $.clock.now();
   // /clear starts a new session: its pane starts empty.
   const session = await $.session.id();
-  if (state.session !== session) {
-    state.session = session;
+  // On the first look there is nothing to drop, and hooks may already have recorded calls.
+  if (state.session !== undefined && state.session !== session) {
     state.known.clear();
     state.seen.clear();
     state.links.clear();
+    state.failed.clear();
+    state.calls.clear();
   }
+  state.session = session;
   const agents = remember(state.known, listed);
   for (const a of agents) {
     const s = state.seen.get(a.id) ?? { at: now };
@@ -56,18 +59,28 @@ async function refresh($, state) {
     s.tokens = a.tokenCount;
     state.seen.set(a.id, s);
     if (s.status !== a.status) {
+      if (s.status !== undefined && !isActive(a)) s.endedAt = now;
       s.status = a.status;
       await note($, state, { event: "agent", agent: a.id, parent: a.parentId ?? MAIN, type: a.type, status: a.status });
     }
   }
-  const rows = rowsFor(agents, state.seen, state.links, now);
-  const summary = summaryFor(agents, state.seen, now);
-  await update($, view, (v) =>
-    v.summary === summary && JSON.stringify(v.rows) === JSON.stringify(rows) ? v : { ...v, rows, summary });
+  const rows = rowsFor(agents, state.seen, state.links, now, state.calls, state.failed);
+  const summary = summaryFor(agents, state.seen, now, state.calls);
+  const undelivered = state.failed.has(MAIN) ? `Not delivered: main to ${recipientName(state.failed.get(MAIN))}` : "";
+  await update($, view, (v) => {
+    // Only the "Nudge sent" notice expires; a draft or another notice stays.
+    const stale = outlived(v.sent, state.seen.get(v.sent?.id));
+    if (!stale && v.summary === summary && v.undelivered === undelivered && JSON.stringify(v.rows) === JSON.stringify(rows)) return v;
+    return { ...v, rows, summary, undelivered, ...(stale && { notice: "", sent: null }) };
+  });
   return agents;
 }
 
-const say = ($, notice, pending = null) => update($, view, (v) => ({ ...v, notice, pending }));
+// Returns what it wrote, so a command's reply cannot be emptied by a refresh in between.
+async function say($, notice, pending = null, sent = null) {
+  await update($, view, (v) => ({ ...v, notice, pending, sent }));
+  return { notice, pending };
+}
 
 async function prepare($, state, query, text) {
   let agents;
@@ -89,9 +102,9 @@ async function send($, state) {
     pending = v.pending;
     // With nothing pending, say so, unless the first press is still sending.
     const idle = v.notice === "Sending…" ? v.notice : "Nothing to send.";
-    return { ...v, pending: null, notice: pending ? "Sending…" : idle };
+    return { ...v, pending: null, notice: pending ? "Sending…" : idle, sent: null };
   });
-  if (!pending) return;
+  if (!pending) return read($, view);
   let agent;
   try {
     agent = remember(state.known, await $.agent.list()).find((a) => a.id === pending.id);
@@ -114,8 +127,9 @@ async function send($, state) {
   }
   await note($, state, { event: "nudge", agent: pending.id, status: outcome });
   if (outcome !== "sent") return say($, "The nudge could not be delivered.");
-  const s = state.seen.get(pending.id) ?? { at: await $.clock.now() };
-  s.nudgedAt = await $.clock.now();
+  const now = await $.clock.now();
+  const s = state.seen.get(pending.id) ?? { at: now };
+  s.nudgedAt = now;
   state.seen.set(pending.id, s);
   // Tell the main conversation, so a changed result does not surprise it.
   try {
@@ -128,11 +142,13 @@ async function send($, state) {
   } catch {
     return say($, "Nudge sent. The main conversation could not be told.");
   }
-  await say($, "Nudge sent. It is read at the agent's next step.");
+  const inCall = longCall(state.calls, pending.id, now);
+  const when = inCall ? `It is ${inCall} and reads this only when that call ends.` : "It is read at the agent's next step.";
+  return say($, `Nudge sent. ${when}`, null, { id: pending.id, at: now });
 }
 
 export const register = (on) => {
-  const state = { known: new Map(), session: undefined, seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
+  const state = { calls: new Map(), failed: new Map(), known: new Map(), session: undefined, seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
 
   on("session.start", async ($, e, next) => {
     await $.command.register({ name: "crew", description: "Show the subagent pane" });
@@ -152,6 +168,16 @@ export const register = (on) => {
       s.tool = e.tool;
       state.seen.set(e.agentId, s);
       await note($, state, { event: "tool", agent: e.agentId, tool: e.tool });
+      // Each call is tracked on its own: a quick one must not hide a slow one beside it.
+      const running = state.calls.get(e.agentId) ?? new Map();
+      state.calls.set(e.agentId, running);
+      const call = Symbol();
+      running.set(call, { tool: e.tool, since: s.at });
+      try {
+        return await next(e);
+      } finally {
+        running.delete(call);
+      }
     }
     return next(e);
   });
@@ -159,6 +185,8 @@ export const register = (on) => {
   // Messages between agents are the collaboration the pane shows. Their text is not kept.
   on("session.send", async ($, e, next) => {
     const result = await next(e);
+    // Failures are shown, not logged: the recipient is text someone wrote.
+    if (e.origin?.kind !== "plugin") noteDelivery(state.failed, e.agentId ?? MAIN, e.to, result?.isDelivered !== false);
     if (e.origin?.kind !== "plugin" && result?.isDelivered !== false) {
       try {
         const to = await recipient($, e.to);
@@ -185,17 +213,18 @@ export const register = (on) => {
     if ((first === "send" || first === "cancel") && rest.length) {
       return { text: `Nothing was sent: /nudge ${first} takes no other words.` };
     }
-    if (first === "send") await send($, state);
+    let reply;
+    if (first === "send") reply = await send($, state);
     else if (first === "cancel") await say($, "Cancelled. Nothing was sent.");
     else if (first) await prepare($, state, first, rest.join(" "));
     else return { text: (await refresh($, state), (await read($, view)).rows.map(rowText).join("\n")) || "No subagents yet." };
-    const { notice, pending } = await read($, view);
+    const { notice, pending } = reply ?? (await read($, view));
     return { text: pending ? `${notice}\n“${pending.text}”\n${pending.finished ? "It has finished; sending resumes it.\n" : ""}/nudge send or /nudge cancel` : notice };
   });
 
   on("ui.render", { component: "Pane", requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e);
-    const { rows, pending, notice } = await read($, view);
+    const { rows, pending, notice, undelivered } = await read($, view);
     // The draft and its buttons come first, so a long list cannot push them off screen.
     return h(
       Box,
@@ -205,6 +234,7 @@ export const register = (on) => {
       pending && h(Box, { gap: 1 },
         h(Button, { key: "send", label: "Send nudge", onPress: () => send($, state) }),
         h(Button, { key: "cancel", label: "Cancel", onPress: () => say($, "Cancelled. Nothing was sent.") })),
+      undelivered && h(Text, { wrap: "wrap" }, undelivered),
       rows.length === 0 && h(Text, { dimColor: true }, "No subagents yet."),
       ...rows.map((r) =>
         h(Box, { key: r.id, flexDirection: "column" },

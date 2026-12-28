@@ -33,6 +33,15 @@ features/site/              Source of the project site
 mods/call-sheet-live/       Claude Code plugin: which subagent is doing what, how long it has been quiet, and a nudge you send
 ```
 
+### See your subagents (Claude Code plugin)
+
+```bash
+claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin install call-sheet-live@agent-call-sheet
+```
+
+Then type `/crew` in a session with subagents. You see what each one is doing and can nudge it. Claude Code only; what it does and does not do is in the [plugin README](mods/call-sheet-live/README.md).
+
 ### The packs
 
 | Pack | Entries | Contents |
@@ -54,7 +63,7 @@ The older pages (the 3D explorer, the Tactical Ops page, the archived game docs 
 
 ## New here? Start with the beginner docs
 
-**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board. The plan for shipping the kit as Claude Code plugins is in [`features/docs/PLUGIN-ROADMAP.md`](features/docs/PLUGIN-ROADMAP.md).
+**[`features/docs/BEGINNER-GUIDE.md`](features/docs/BEGINNER-GUIDE.md)** walks through the kit in plain words. [`features/docs/MANIFEST.md`](features/docs/MANIFEST.md) lists every library entry, and [`features/docs/live-debugger.md`](features/docs/live-debugger.md) explains the live crew board. The roadmap for the Claude Code plugin is in [`features/docs/PLUGIN-ROADMAP.md`](features/docs/PLUGIN-ROADMAP.md).
 
 
 ## Set up and use

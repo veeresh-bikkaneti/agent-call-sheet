@@ -8,6 +8,8 @@ declare module "claude-code" {
         summary: string;
         pending: { id: string; text: string; finished: boolean } | null;
         notice: string;
+        sent: { id: string; at: number } | null;
+        undelivered: string;
       };
     };
   }
