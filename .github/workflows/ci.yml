@@ -59,6 +59,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}  # read-only; lifts the anonymous API rate limit
         run: |
           python3 features/eval/tests/test_live_debugger.py
+          python3 features/eval/tests/test_codex_recorder.py
           python3 features/eval/tests/test_bootstrap_paperclip.py
           node --test mods/call-sheet-live/tests/*.test.mjs
       - name: Check the Claude Code plugin
@@ -85,5 +86,6 @@ jobs:
       - name: Run repository tests
         run: |
           python features/eval/tests/test_live_debugger.py
+          python features/eval/tests/test_codex_recorder.py
           python features/eval/tests/test_bootstrap_paperclip.py
           node --test mods/call-sheet-live/tests/*.test.mjs

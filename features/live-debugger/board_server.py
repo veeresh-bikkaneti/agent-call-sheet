@@ -6,7 +6,7 @@ We run this ourselves, on our own machines:
     python3 board_server.py --run-file crew-run.jsonl
 
 It serves board.html with a small marker injected, streams the run file
-to the board as lines land, folds the file for GET /state, and accepts
+to the board as lines land (POSTed, or appended by another writer), folds the file for GET /state, and accepts
 status, heartbeat, nudge, and intervention lines over POST. Python
 standard library only.
 
@@ -19,6 +19,7 @@ itself can still forge lines.
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -33,11 +34,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+from recorder import write_line
+
 MAX_BODY = 65_536
 STATIC_JSONL = ("sample-run.jsonl", "real-run.jsonl")
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 SUBSCRIBER_QUEUE_MAX = 100
 PING_SECONDS = 15
+FOLLOW_SECONDS = 0.5  # how often lines appended by other writers are picked up
 
 # Rate limiting configuration
 RATE_LIMIT_REQUESTS = 60      # requests per window
@@ -103,6 +107,8 @@ REQUEST_TIMEOUT = _request_timeout()
 append_lock = threading.Lock()
 subscribers = set()
 subscribers_lock = threading.Lock()
+published = 0  # bytes of the run file already offered to streams (append_lock)
+published_tail = b""  # the last of those bytes, to notice a rewritten file
 
 
 def now_iso():
@@ -145,10 +151,59 @@ def broadcast(line_text):
                 subscribers.discard(sub)
 
 
-def read_complete_lines(run_file):
+def restart_streams():
+    """End every stream; each board reconnects and rebuilds from the file."""
+    global published, published_tail
+    published, published_tail = 0, b""
+    with subscribers_lock:
+        current = list(subscribers)
+        subscribers.clear()
+    for sub in current:
+        sub.alive = False
+        with contextlib.suppress(queue.Full):
+            sub.queue.put_nowait(None)  # wakes the stream's thread
+
+
+def publish(run_file):
+    """Broadcast the complete lines added since the last call.
+
+    The caller holds append_lock. Every streamed line goes through here, so
+    a POSTed line and the follower never send the same bytes twice.
+    """
+    global published, published_tail
+    try:
+        with open(run_file, "rb") as handle:
+            handle.seek(published - len(published_tail))
+            if handle.read(len(published_tail)) != published_tail:
+                restart_streams()  # replaced, truncated or rewritten
+                handle.seek(0)
+            data = handle.read()
+    except FileNotFoundError:
+        if published:
+            restart_streams()
+        return
+    except OSError:
+        return
+    data = data[:data.rfind(b"\n") + 1]  # a partial line waits for its newline
+    published += len(data)
+    published_tail = (published_tail + data)[-256:]
+    for raw in data.split(b"\n")[:-1]:
+        text = raw.decode("utf-8", "replace").replace("\r", "")
+        if text.strip():
+            broadcast(text)
+
+
+def follow(run_file):
+    while True:
+        time.sleep(FOLLOW_SECONDS)
+        with append_lock:
+            publish(run_file)
+
+
+def read_complete_lines(run_file, limit=None):
     """The run file's complete lines (up to the last newline), as text."""
     try:
-        data = Path(run_file).read_bytes()
+        data = Path(run_file).read_bytes()[:limit]
     except OSError:
         return []
     if not data:
@@ -445,13 +500,15 @@ def validate_intervention(obj):
 
 
 def append_line(run_file, stored):
-    """Append exactly one line: one write under the lock, then broadcast."""
+    """Append exactly one line: one write under the locks, then publish."""
     line_text = json.dumps(stored, ensure_ascii=False)
-    with open(run_file, "a", encoding="utf-8", newline="\n") as handle:
-        handle.write(line_text + "\n")
-        handle.flush()
-        os.fsync(handle.fileno())  # 201 means recorded: durable first
-    broadcast(line_text)
+    fd = os.open(run_file, os.O_RDWR | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0), 0o666)
+    try:
+        write_line(fd, line_text)  # locked: hook recorders write this file too
+        os.fsync(fd)  # 201 means recorded: durable first
+    finally:
+        os.close(fd)
+    publish(run_file)
     return line_text
 
 
@@ -620,10 +677,13 @@ class BoardHandler(BaseHTTPRequestHandler):
         self.connection.settimeout(None)
         sub = Subscriber()
         with append_lock:
+            publish(self.cfg["run_file"])  # earlier subscribers first
             with subscribers_lock:
                 subscribers.add(sub)
+            # only what is published: later bytes arrive through the queue
             snapshot = [
-                line for line in read_complete_lines(self.cfg["run_file"])
+                line.replace("\r", "")
+                for line in read_complete_lines(self.cfg["run_file"], published)
                 if line.strip()
             ]
         try:
@@ -644,6 +704,8 @@ class BoardHandler(BaseHTTPRequestHandler):
                     self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
                     continue
+                if line is None:
+                    break
                 self.wfile.write(f"data: {line}\n\n".encode("utf-8"))
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -891,6 +953,7 @@ def main():
         print("Authentication ENABLED for reads and writes.", flush=True)
     else:
         print("Authentication for reads DISABLED; writes need the token.", flush=True)
+    threading.Thread(target=follow, args=(run_file,), daemon=True).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
