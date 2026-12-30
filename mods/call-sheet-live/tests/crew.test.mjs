@@ -47,7 +47,7 @@ test("pick takes a shown number or an unambiguous start of an id", () => {
 });
 
 test("the log drops every field and value that could carry someone's text", () => {
-  const out = JSON.parse(record({ event: "nudge", agent: "a1", status: "sent", text: "secret", description: "x", tool: "rm -rf /", to: "two words" }, 0));
+  const out = JSON.parse(record({ event: "nudge", agent: "a1", status: "sent", text: "secret", description: "x", tool: "not a tool!", to: "two words" }, 0));
   assert.deepEqual(out, { v: 1, ts: "1970-01-01T00:00:00.000Z", event: "nudge", agent: "a1", status: "sent" });
 });
 

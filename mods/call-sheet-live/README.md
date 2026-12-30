@@ -14,11 +14,15 @@ See which Claude Code subagent is doing what, how long it has been quiet, and nu
 ## Install
 
 ```bash
-claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet --sparse .claude-plugin mods
 claude plugin install call-sheet-live@agent-call-sheet
 ```
 
 It needs a Claude Code version that runs hooks modules. A line above the prompt appears while subagents are active.
+
+Claude Code warns that the plugin may approve or rewrite tool calls. Its `tool.run` hook (`hooks/register.mjs`) notes the tool name and passes every call through unchanged.
+
+If you added the marketplace earlier without `--sparse`, run `claude plugin marketplace remove agent-call-sheet` first, then add and install again.
 
 ## Use
 

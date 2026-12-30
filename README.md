@@ -36,7 +36,7 @@ mods/call-sheet-live/       Claude Code plugin: which subagent is doing what, ho
 ### See your subagents (Claude Code plugin)
 
 ```bash
-claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet
+claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet --sparse .claude-plugin mods
 claude plugin install call-sheet-live@agent-call-sheet
 ```
 

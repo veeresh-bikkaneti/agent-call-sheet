@@ -167,7 +167,7 @@ export const register = (on) => {
       s.at = await $.clock.now();
       s.tool = e.tool;
       state.seen.set(e.agentId, s);
-      await note($, state, { event: "tool", agent: e.agentId, tool: e.tool });
+      note($, state, { event: "tool", agent: e.agentId, tool: e.tool });
       // Each call is tracked on its own: a quick one must not hide a slow one beside it.
       const running = state.calls.get(e.agentId) ?? new Map();
       state.calls.set(e.agentId, running);
@@ -192,7 +192,7 @@ export const register = (on) => {
         const to = await recipient($, e.to);
         const from = e.agentId ?? MAIN;
         if (to) state.links.add(`${from}\t${to}`);
-        await note($, state, { event: "message", agent: from, ...(to && { to }) });
+        note($, state, { event: "message", agent: from, ...(to && { to }) });
       } catch {
         // the message was sent; only the pane misses it
       }

@@ -1,6 +1,6 @@
 {
   "name": "call-sheet-live",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "See which subagent is doing what, how long it has been quiet, and nudge it yourself",
   "license": "Apache-2.0",
   "author": { "name": "veeresh-bikkaneti" },
