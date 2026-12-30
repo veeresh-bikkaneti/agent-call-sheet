@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { noteDelivery, outlived, pick, record, remember, rowsFor, summaryFor } from "../hooks/lib/crew.mjs";
+import { addEntry, mascotFor, talkLines, talkText } from "../hooks/lib/talk.mjs";
 
 const agent = (id, over = {}) => ({ id, type: "Explore", description: "Count files", status: "running", startTime: 0, ...over });
 
@@ -90,4 +91,58 @@ test("the sent notice expires on later activity or an end, not on an earlier one
 test("an agent inside a long call is not also counted as quiet", () => {
   const calls = new Map([["a", new Map([[1, { tool: "Bash", since: 0 }]])]]);
   assert.equal(summaryFor([agent("a")], new Map(), 200000, calls), "Call sheet · 1 active · /crew");
+});
+
+test("an agent keeps its mascot when rows are renumbered, and every reference shows it", () => {
+  const mascots = new Map();
+  const face = (id) => mascotFor(mascots, id);
+  const links = new Set(["b\tmain"]);
+  const before = rowsFor([agent("a"), agent("b", { startTime: 1, parentId: "a" })], new Map(), links, 0, new Map(), new Map(), face);
+  assert.equal(before[1].head, "🐙 2. ▸ running");
+  assert.match(before[1].who, /under 🦊 #1 “Count files” · messaged 🎬 main$/);
+  const after = rowsFor([agent("b", { startTime: 1 })], new Map(), new Set(), 0, new Map(), new Map(), face);
+  assert.equal(after[0].head, "🐙 1. ▸ running");
+});
+
+const entry = (kind, from, to, text, at = 0) => ({ kind, from, to, text, at });
+
+test("a text cannot fake a row, and is capped", () => {
+  assert.equal(talkText("x”\n· 🎬 main “y"), "x' ' 🎬 main 'y");
+  assert.equal(talkText("a".repeat(2000)), "a".repeat(1500) + "…");
+  assert.equal(talkText("a".repeat(1500)), "a".repeat(1500));
+});
+
+test("the timeline is in time order, short, and a thread is one agent's in full", () => {
+  const books = new Map();
+  addEntry(books, "s", entry("report", "a", "main", "r".repeat(300), 3));
+  addEntry(books, "s", entry("brief", "main", "a", "count", 1));
+  addEntry(books, "s", entry("message", "b", "main", "hi", 2));
+  const { entries, mascots } = books.get("s");
+  const faces = Object.fromEntries(mascots);
+  const rows = [{ id: "a", number: 1 }, { id: "b", number: 2 }];
+  const all = talkLines(entries, faces, rows);
+  assert.deepEqual(all.map((l) => l.head), ["🎬 main → 🦊 #1, brief", "🐙 #2 → 🎬 main, message", "🦊 #1 → 🎬 main, report"]);
+  assert.equal(all[2].body.length, 202);
+  const own = talkLines(entries, faces, rows, "a");
+  assert.equal(own.length, 2);
+  assert.equal(own[1].body.length, 302);
+});
+
+test("a resume that repeats a message is one entry, in either order", () => {
+  for (const [first, second] of [["message", "resumed"], ["resumed", "message"]]) {
+    const books = new Map();
+    addEntry(books, "s", entry(first, "main", "a", "go on"));
+    addEntry(books, "s", entry(second, "main", "a", "go on"));
+    assert.deepEqual(books.get("s").entries.map((x) => x.kind), ["message"]);
+  }
+});
+
+test("a late entry stays with its own session, and the book keeps 200", () => {
+  const books = new Map();
+  addEntry(books, "old", entry("brief", "main", "a", "count"));
+  addEntry(books, "new", entry("report", "a", "main", "done"));
+  assert.equal(books.has("new"), false);
+  for (let i = 0; i < 250; i++) addEntry(books, "new", entry("message", "b", "main", `${i}`, i));
+  assert.equal(books.get("new").entries.length, 200);
+  assert.equal(books.get("new").entries[0].text, "50");
 });

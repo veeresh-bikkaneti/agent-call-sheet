@@ -90,3 +90,91 @@ test('words after send stop the send', async ($, on) => {
   expect(out.text).toContain('Nothing was sent')
   expect(sent.length).toBe(0)
 })
+
+const talkView = { rows, summary: '', pending: null, notice: '', mascots: { aaaaaaaa1: '🦊', bbbbbbbb2: '🐙' }, talk: [
+  { kind: 'brief', from: 'main', to: 'aaaaaaaa1', text: 'count the files', at: 1 },
+  { kind: 'message', from: 'aaaaaaaa1', to: 'main', text: 'halfway', at: 2 },
+  { kind: 'report', from: 'bbbbbbbb2', to: 'main', text: 'all read', at: 3, status: 'completed' },
+] }
+
+test('the talk view shows the whole timeline with mascots and a way back', async ($, on) => {
+  on('state.get', () => seeded({ ...talkView, mode: 'talk', thread: null }))
+  const ui = await $.ui.mount(PANE)
+
+  expect(await ui.find({ type: 'Text', text: /🎬 main → 🦊 #1, brief/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /all read/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', text: /Back/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Button', text: /Nudge 1/ })).toBeFalsy()
+  await ui.unmount()
+})
+
+test('a thread holds one agent only, and says when it has no report', async ($, on) => {
+  on('state.get', () => seeded({ ...talkView, mode: 'talk', thread: 'aaaaaaaa1' }))
+  const ui = await $.ui.mount(PANE)
+
+  expect(await ui.find({ type: 'Text', text: /halfway/ })).toBeTruthy()
+  expect(await ui.find({ type: 'Text', text: /all read/ })).toBeFalsy()
+  expect(await ui.find({ type: 'Text', text: /no report captured/ })).toBeTruthy()
+  await ui.unmount()
+})
+
+// The engine's side of a session: a stored view, the log file, and agents that start and answer.
+function engine(on: any, writes: string[]) {
+  let stored: any
+  let version = 0
+  on('state.get', () => ({ value: { value: stored, version } }))
+  on('state.set', (_: any, e: any) => {
+    if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } }
+    stored = e.value
+    return { value: { isSet: true, version: ++version } }
+  })
+  on('clock.now', () => ({ value: 1000 }))
+  on('session.id', () => ({ value: 'test-session' }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/data' } }))
+  on('fs.read', () => ({ value: '' }))
+  on('fs.write', (_: any, e: any) => {
+    writes.push(String(e.content ?? e.data ?? JSON.stringify(e)))
+    return { value: undefined }
+  })
+  on('agent.list', () => ({ value: [{ id: 'aaaaaaaa1', type: 'Explore', description: 'Count', status: 'running', startTime: 0, tokenCount: 1 }] }))
+  on('agent.spawn', () => ({ model: 'haiku', agentId: 'aaaaaaaa1' }))
+  on('agent.report', (_: any, e: any) => ({ text: e.text }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  return () => stored
+}
+
+const crew = (args: string) => ({ command: 'crew', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true } as any })
+
+test('briefs and reports reach the pane, never the log or the command reply', async ($, on) => {
+  const writes: string[] = []
+  const stored = engine(on, writes)
+  await $.agent.spawn({ prompt: 'SECRET-BRIEF', description: 'Count', subagentType: 'Explore' })
+  const report: any = await $.agent.report({ agentId: 'aaaaaaaa1', subagentType: 'Explore', provider: { plugin: 'engine', tier: 'core' }, status: 'completed', text: 'SECRET-REPORT' })
+  const out: any = await $.command.run(crew('talk'))
+
+  expect(report.text).toBe('SECRET-REPORT')
+  expect(stored().talk.map((x: any) => x.kind)).toEqual(['brief', 'report'])
+  expect(stored().mode).toBe('talk')
+  expect(out.text).toBe('Crew pane opened.')
+  expect(writes.length).toBeGreaterThan(0)
+  expect(writes.join('')).not.toContain('SECRET')
+
+  await $.command.run(crew('1'))
+  expect(stored().thread).toBe('aaaaaaaa1')
+  await $.command.run(crew(''))
+  expect(stored().mode).toBe('status')
+})
+
+test('Talk opens a thread and Back returns to the list', async ($, on) => {
+  const stored = engine(on, [])
+  await $.command.run(crew(''))
+  const list = await $.ui.mount(PANE)
+  await list.press({ key: 'talk-aaaaaaaa1' })
+  await list.unmount()
+  expect(stored().thread).toBe('aaaaaaaa1')
+
+  const thread = await $.ui.mount(PANE)
+  await thread.press({ key: 'back' })
+  await thread.unmount()
+  expect(stored().mode).toBe('status')
+})

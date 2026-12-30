@@ -1,5 +1,14 @@
 export type CrewRow = { id: string; number: number; active: boolean; head: string; task: string; who: string };
 
+export type TalkEntry = {
+  kind: "brief" | "resumed" | "report" | "message" | "nudge";
+  from: string;
+  to: string;
+  text: string;
+  at: number;
+  status?: string;
+};
+
 declare module "claude-code" {
   interface PluginState {
     "call-sheet-live": {
@@ -10,6 +19,11 @@ declare module "claude-code" {
         notice: string;
         sent: { id: string; at: number } | null;
         undelivered: string;
+        mode: "status" | "talk";
+        thread: string | null;
+        talk: TalkEntry[];
+        mascots: Record<string, string>;
+        talkRev: string;
       };
     };
   }

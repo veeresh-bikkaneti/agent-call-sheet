@@ -58,11 +58,14 @@ export const outlived = (sent, s) => Boolean(sent && s && (s.at > sent.at || s.e
 
 // seen: id -> { at, tool, nudgedAt }. links: Set of "from\tto" for messages actually sent.
 // calls: id -> Map of running tool calls. failed: sender -> recipient of its last undelivered message.
-export function rowsFor(agents, seen, links, now, calls = new Map(), failed = new Map()) {
+export function rowsFor(agents, seen, links, now, calls = new Map(), failed = new Map(), face = () => "") {
   const sorted = order(agents);
   // Another agent is named by its number and task: ids are not something a person can read.
   const refs = new Map(sorted.map((a, i) => [a.id, `#${i + 1} ${quoted(clean(a.description, 24))}`]));
-  const called = (id) => (id === MAIN ? MAIN : refs.get(id) ?? clean(id, 32));
+  const faced = (id, text) => [face(id), text].filter(Boolean).join(" ");
+  const called = (id) => faced(id, id === MAIN ? MAIN : refs.get(id) ?? clean(id, 32));
+  // In start order, so the first agent seen gets the first mascot.
+  for (const a of sorted) face(a.id);
   return sorted.map((a, i) => {
     const s = seen.get(a.id) ?? {};
     const active = isActive(a);
@@ -76,7 +79,7 @@ export function rowsFor(agents, seen, links, now, calls = new Map(), failed = ne
       active,
       // State first: what matters most must survive a narrow pane.
       head: join([
-        `${i + 1}. ${MARK[a.status] ?? "·"} ${a.status}`,
+        faced(a.id, `${i + 1}. ${MARK[a.status] ?? "·"} ${a.status}`),
         inCall && `${inCall}, a nudge waits for it`,
         !inCall && active && quiet >= QUIET_SECONDS * 1000 ? `quiet ${ago(quiet)}` : "",
         !inCall && s.tool ? `last tool ${clean(s.tool, 32)}` : "",
