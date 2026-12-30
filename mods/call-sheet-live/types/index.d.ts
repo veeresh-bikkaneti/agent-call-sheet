@@ -1,4 +1,5 @@
-export type CrewRow = { id: string; number: number; active: boolean; head: string; task: string; who: string };
+export type Mascot = { face: string; name: string };
+export type CrewRow = { id: string; face: string; active: boolean; head: string; task: string; who: string };
 
 export type TalkEntry = {
   kind: "brief" | "resumed" | "report" | "message" | "nudge";
@@ -22,7 +23,7 @@ declare module "claude-code" {
         mode: "status" | "talk";
         thread: string | null;
         talk: TalkEntry[];
-        mascots: Record<string, string>;
+        mascots: Record<string, Mascot>;
         talkRev: string;
       };
     };
