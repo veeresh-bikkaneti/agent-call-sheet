@@ -1,0 +1,256 @@
+call-sheet-live: screen text from one real session
+Date: 1 January 2027 (UTC)
+Claude Code 2.1.358, Linux terminal (tmux, 210x60)
+Plugin: mods/call-sheet-live 0.6.0, commit 9404b18, loaded with --plugin-dir
+Text is copied from the screen, with its line wraps. "edited" marks what was cut or replaced.
+Button clicks were simulated mouse events in tmux.
+
+NOT DEMONSTRATED
+- The "ended" state (an agent that vanished while active): did not happen.
+- A "resumed" entry: resuming by nudge showed as the nudge only.
+- /nudge without a name with exactly one agent running: not tried.
+- A parent other than main (nested subagents): not tried.
+- The 50-row, 200-entry and 40-animal limits: not reached.
+- Teammate, workflow and remote agents: not run.
+- A plugin reload dropping the text: not tried.
+- What the nudged agent and the main conversation are told: not shown on screen.
+- "Never retried": nothing on screen shows it.
+
+=== [above-2] Line above the prompt: two agents running
+(edited: one line of the screen)
+---
+Call sheet · 2 active · /crew
+---
+
+=== [crew] /crew while two agents run
+Typed or done: /crew
+(edited: pane column only)
+---
+🦊 Fox · running · last tool Bash [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · running · last tool Bash [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+---
+
+=== [long] /crew: a call running 30 seconds or more
+(edited: pane column only)
+---
+🦊 Fox · running · in Bash 40s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · running · in Bash 36s, a nudge waits for it [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+---
+
+=== [thread] One agent’s thread (Talk button)
+Typed or done: click: Talk 🐙
+(edited: pane column only; folder path replaced; notice line above Back left out)
+---
+[ Back ]
+🐙 Octopus · running · in Bash 1m 18s, a nudge waits for it · nudge sent
+“Read the README”
+no report captured
+🎬 main → 🐙 Octopus, brief
+   “Do these steps in order. 1. Read the file README.md in the primary working directory
+<demo folder> (use the absolute path
+<demo folder>/README.md). 2. Use SendMessage
+to send the message "README read" to "main". 3. Run the Bash command `sleep 100` with
+timeout 150000 (milliseconds), in the foreground. 4. Report a one-sentence summary of the
+README's contents.”
+🐙 Octopus → 🎬 main, message
+   “README read”
+🧑 you → 🐙 Octopus, nudge
+   “also say hello”
+---
+
+=== [press] Nudge button: the draft
+Typed or done: click: Nudge 🦊
+(edited: top of the pane only)
+---
+Nudge 🦊 Fox “Wait for the build”?
+“Status check: say what you are doing and what is blocking you, then continue or finish
+with what you have.”
+[ Send nudge ] [ Cancel ]
+---
+
+=== [noname] /nudge with two running and no name
+Typed or done: /nudge also say hello
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: More than one agent is running. Nothing was prepared. Use /nudge fox <message> or /nudge octopus
+     <message>.
+---
+
+=== [draft] /nudge with a name: preview
+Typed or done: /nudge octopus also say hello
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: Nudge 🐙 Octopus “Read the README”?
+     “also say hello”
+     /nudge send or /nudge cancel
+---
+
+=== [draft-pane] The same draft in the pane
+(edited: top of the pane only)
+---
+Nudge 🐙 Octopus “Read the README”?
+“also say hello”
+[ Send nudge ] [ Cancel ]
+---
+
+=== [cancel] /nudge cancel
+Typed or done: /nudge cancel
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: Cancelled. Nothing was sent.
+---
+
+=== [send] /nudge send
+Typed or done: /nudge send
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: Nudge sent. It is in Bash 1m 12s and reads this only when that call ends.
+---
+
+=== [undelivered] A message that did not arrive
+Typed or done: asked the main conversation to SendMessage an agent named nobody
+(edited: one line of the pane)
+---
+Not delivered: 🎬 main to “nobody”
+---
+
+=== [after-nudge] After the nudge: waiting, completed, activity since nudge
+(edited: pane column only)
+---
+🦊 Fox · running · in Bash 1m 56s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · waiting · last tool Bash [ Nudge 🦉 ] [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main
+---
+
+=== [above-quiet] Line above the prompt: waiting and quiet
+(edited: one line of the screen)
+---
+Call sheet · 1 active · 1 waiting · 1 quiet · /crew
+---
+
+=== [quiet] /crew: quiet after 2 minutes
+(edited: pane column only)
+---
+🦊 Fox · completed · last tool Bash [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · waiting · quiet 2m 40s · last tool Bash [ Nudge 🦉 ] [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main
+---
+
+=== [finished] Nudging a finished agent: the warning
+Typed or done: /nudge fox say hello
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: Nudge 🦊 Fox “Wait for the build”?
+     “say hello”
+     It has finished; sending resumes it.
+     /nudge send or /nudge cancel
+---
+
+=== [finished-sent] Sending it resumes the agent
+Typed or done: /nudge send
+(edited: the reply only)
+---
+  ⎿  call-sheet-live: Nudge sent. It is read at the agent's next step.
+---
+
+=== [talk] /crew-talk: the whole conversation
+Typed or done: /crew-talk
+(edited: pane column only; folder path replaced; notice line above Back left out)
+---
+[ Back ]
+Conversation, oldest first
+🎬 main → 🦊 Fox, brief
+   “Run the Bash command `sleep 160` with timeout 200000 (milliseconds), in the
+foreground. It must be your only command. When it finishes, report in one sentence what
+happened.”
+🎬 main → 🐙 Octopus, brief
+   “Do these steps in order. 1. Read the file README.md in the primary working directory
+<demo folder> (use the absolute path
+<demo folder>…”
+🐙 Octopus → 🎬 main, message
+   “README read”
+🧑 you → 🐙 Octopus, nudge
+   “also say hello”
+🎬 main → 🦉 Owl, brief
+   “Your only task: run the Bash command `sleep 400` with run_in_background set to true.
+Then wait for its completion notification without calling any other tool. Once that
+notification arrives, report i…”
+🦉 Owl → 🎬 main, report
+   “The `sleep 400` command is running in the background (task ID b852mfw6x). I'm waiting
+for its completion notification and won't call any other tools until it arrives.”
+🐙 Octopus → 🎬 main, report
+   “Hello. 1. I read
+`<demo folder>/README.md`. 2. I sent "README
+read" to "main". It was queued for the main conversation's next turn. 3. `sleep 100` ran
+in th…”
+🦊 Fox → 🎬 main, report
+   “The `sleep 160` command finished with no output and no error, so it ran to
+completion.”
+🧑 you → 🦊 Fox, nudge
+   “say hello”
+🦊 Fox → 🎬 main, report
+   “Hello! The `sleep 160` command I ran earlier finished with no output, and nothing
+else is pending on my side. What would you like to do next?”
+---
+
+=== [killed] A stopped agent stays listed
+Typed or done: asked the main conversation to stop the long job
+(edited: pane column only)
+---
+🦊 Fox · completed · last tool Bash · activity since nudge [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · killed · last tool Bash [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main
+---
+
+=== [clear] /clear: the conversation is emptied
+Typed or done: /clear, then /crew-talk
+(edited: pane column only)
+---
+[ Back ]
+Conversation, oldest first
+Nothing captured yet.
+---
+
+=== [clear-rows] /clear: the stopped agent was still listed
+Typed or done: /clear, then /crew (about a minute later)
+(edited: pane column only)
+---
+🦊 Fox · killed [ Talk 🦊 ]
+   “Start a long job”
+   general-purpose · under 🎬 main
+---
+
+=== [log] What the plugin’s log file holds
+(edited: 4 of 18 lines of the session log)
+---
+{"v":1,"ts":"2027-01-01T00:17:02.389Z","event":"tool","agent":"aae2fa37905963c5a","tool":"SendMessage"}
+{"v":1,"ts":"2027-01-01T00:17:02.436Z","event":"message","agent":"aae2fa37905963c5a","to":"main"}
+{"v":1,"ts":"2027-01-01T00:18:14.655Z","event":"nudge","agent":"aae2fa37905963c5a","status":"sent"}
+{"v":1,"ts":"2027-01-01T00:21:31.329Z","event":"nudge","agent":"ac8edc33f057e0997","status":"sent"}
+---
