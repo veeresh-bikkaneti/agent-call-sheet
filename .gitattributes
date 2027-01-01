@@ -3,3 +3,6 @@ features/eval/eval/cases/starter-prompt.fence.txt text eol=lf
 
 # Vendored skills are byte-identical to their pinned source: never convert line endings
 features/library/packs/** -text
+
+# Fonts are third-party files pinned by SHA-256: never convert line endings
+features/site/assets/fonts/** -text

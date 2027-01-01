@@ -1,0 +1,550 @@
+{
+ "tagline": "Every agent on the call. Every role cast. Every task on a card.",
+ "lede": "a coordinator, specialist seats, and an independent reality checker who gates the work — organised so you can copy in the parts you want, on the platform you already use.",
+ "phases": [
+  "Confirm target",
+  "Plan",
+  "Build",
+  "Test",
+  "Independent gate",
+  "Report exact state"
+ ],
+ "crew": {
+  "name": "review-crew",
+  "description": "A crew for checking finished work before it is accepted: a coordinator scopes the review, specialists inspect the code, the evidence, and the security surface, and an independent checker gates the verdict.",
+  "when": "Use when a change, a pull request, or a claim needs an independent check before we call it ready.",
+  "seats": [
+   {
+    "entry": "agents orchestrator",
+    "role": "Coordinator"
+   },
+   {
+    "entry": "engineering code reviewer",
+    "role": "Reviewer"
+   },
+   {
+    "entry": "testing evidence collector",
+    "role": "Evidence"
+   },
+   {
+    "entry": "security ai generated code auditor",
+    "role": "Security"
+   },
+   {
+    "entry": "testing reality checker",
+    "role": "Gate"
+   }
+  ]
+ },
+ "chat": [
+  {
+   "agent": "Orchestrator",
+   "phase": "BRIEF",
+   "status": "done",
+   "say": "Sample run — every name, task, and file here is fictional.",
+   "task": "Brief the sample crew: build a fictional widget header, check it, write it up",
+   "artifact": "sample/brief.md"
+  },
+  {
+   "agent": "Builder",
+   "phase": "BUILD",
+   "status": "blocked",
+   "say": "Blocked: the fictional icon set has not arrived.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html",
+   "waiting_on": "Icon set from Design",
+   "blocked_by": "Icon set"
+  },
+  {
+   "agent": "Checker",
+   "phase": "GATE",
+   "status": "waiting",
+   "say": "Review queued; checking the header as soon as the final build lands.",
+   "task": "Review the widget header build",
+   "artifact": "sample/header-review.md",
+   "waiting_on": "Final header build from Builder",
+   "blocked_by": "Builder"
+  },
+  {
+   "agent": "Builder",
+   "phase": "BUILD",
+   "status": "running",
+   "say": "Icons landed in this fictional run; building the header now.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Writer",
+   "phase": "BUILD",
+   "status": "running",
+   "say": "Jumping in on the header too — two of us on one task.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Writer",
+   "phase": "BUILD",
+   "status": "done",
+   "say": "Yielding — Builder already holds the header. My claim was a false start; the work itself is not done.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Writer",
+   "phase": "REPORT",
+   "status": "running",
+   "say": "Back to the release note while Builder finishes.",
+   "task": "Draft the release note for the widget header",
+   "artifact": "sample/release-note.md"
+  },
+  {
+   "agent": "Builder",
+   "phase": "BUILD",
+   "status": "done",
+   "say": "Header built and released — handing it to the Checker.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Checker",
+   "phase": "BUILD",
+   "status": "running",
+   "say": "Taking the header for the accessibility fix pass — Builder hands it over.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Checker",
+   "phase": "BUILD",
+   "status": "done",
+   "say": "Fix pass complete — header released.",
+   "task": "Build the widget header",
+   "artifact": "sample/header.html"
+  },
+  {
+   "agent": "Checker",
+   "phase": "GATE",
+   "status": "running",
+   "say": "Reviewing the fixed header.",
+   "task": "Review the widget header build",
+   "artifact": "sample/header-review.md"
+  },
+  {
+   "agent": "Writer",
+   "phase": "REPORT",
+   "status": "done",
+   "say": "Release note drafted.",
+   "task": "Draft the release note for the widget header",
+   "artifact": "sample/release-note.md"
+  },
+  {
+   "agent": "Checker",
+   "phase": "GATE",
+   "status": "done",
+   "say": "Reviewed: the header passes in this fictional run.",
+   "task": "Review the widget header build",
+   "artifact": "sample/header-review.md"
+  },
+  {
+   "agent": "Orchestrator",
+   "phase": "REPORT",
+   "status": "done",
+   "say": "Sample closed. Nothing here is real — load a run file to see your own crew.",
+   "task": "Close the sample run: header built, fixed, reviewed, release note drafted",
+   "artifact": "sample/release-note.md"
+  }
+ ],
+ "agents": [
+  "Orchestrator",
+  "Builder",
+  "Checker",
+  "Writer"
+ ],
+ "plugin": {
+  "version": "0.6.1",
+  "claude_code": "2.1.358",
+  "date": "1 January 2027 (UTC)",
+  "talk": "[ Back ]\nConversation, oldest first\n🎬 main → 🦊 Fox, brief\n   “Read README.md in this folder (<demo folder>), then\nuse SendMessage to send \"README read\" to \"main\", then run the Bash command `sleep 100` in\nthe foreground, then repor…”\n🎬 main → 🐙 Octopus, brief\n   “Run the Bash command `sleep 150` in the foreground with timeout 200000, then say in\none sentence what happened.”\n🦊 Fox → 🎬 main, message\n   “README read”\n🧑 you → 🦊 Fox, nudge\n   “also say hello”\n🦊 Fox → 🎬 main, report\n   “Hello. The first heading in README.md is \"The Agent Call Sheet,\" and I've already\nsent \"README read\" to main and finished the 100-second sleep.”\n🐙 Octopus → 🎬 main, report\n   “The `sleep 150` command ran in the foreground for its full 150 seconds and exited\nwith no output and no error.”",
+  "list": "🦊 Fox · running · in Bash 45s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]\n   “Read the README”\n   general-purpose · under 🎬 main · messaged 🎬 main\n🐙 Octopus · running · in Bash 47s, a nudge waits for it [ Nudge 🐙 ] [ Talk 🐙 ]\n   “Wait for the build”\n   general-purpose · under 🎬 main",
+  "nudge": "Nudge 🐙 Octopus “Wait for the build”?\n“also say hello”\n[ Send nudge ] [ Cancel ]"
+ },
+ "tabs": [
+  {
+   "key": "list",
+   "label": "Preview",
+   "cmd": "python3 features/paperclip-bridge/bootstrap.py --list",
+   "result": "Prints the plan and writes nothing: each of the 17 entries it would copy.",
+   "output": "  include: ponytail-help (rigor, 2 files)\n  include: ponytail-review (rigor, 2 files)\n  include: show-me-your-work (rigor, 3 files)\n  include: production_path_verification (rigor, 3 files)\n    frontmatter: SKILL.md gains an injected block at install (name + description only; the repository copy is not modified)"
+  },
+  {
+   "key": "default",
+   "label": "Install",
+   "cmd": "python3 features/paperclip-bridge/bootstrap.py",
+   "result": "Copies the front door plus the Rigor core set. 151 files copied, 0 conflicts.",
+   "output": "show-me-your-work: installed (3 copied, 0 already identical)\nproduction_path_verification: frontmatter injected into production_path_verification/SKILL.md (name + description only; the repository copy is unmodified — see receipt)\nproduction_path_verification: installed (3 copied, 0 already identical)\nReceipt: <dest>/INSTALL-RECEIPT.json\nSetup complete: 151 files copied, 0 already identical, 0 conflicts."
+  },
+  {
+   "key": "minimal",
+   "label": "Minimal",
+   "cmd": "python3 features/paperclip-bridge/bootstrap.py --minimal",
+   "result": "The lightest footprint: 2 files copied (the crew-orchestrator skill and the starter prompt).",
+   "output": "Destination: <dest>\nPlan: front door (2 files) + 0 included entries from packs: \nfront-door: installed (2 copied, 0 already identical)\nReceipt: <dest>/INSTALL-RECEIPT.json\nSetup complete: 2 files copied, 0 already identical, 0 conflicts."
+  },
+  {
+   "key": "template",
+   "label": "A named crew",
+   "cmd": "python3 features/paperclip-bridge/bootstrap.py --template review-crew",
+   "result": "Casts the review-crew template instead of the default set. 15 files copied.",
+   "output": "testing evidence collector: installed (2 copied, 0 already identical)\nsecurity ai generated code auditor: installed (2 copied, 0 already identical)\ntesting reality checker: installed (2 copied, 0 already identical)\nReceipt: <dest>/INSTALL-RECEIPT.json\nSetup complete: 15 files copied, 0 already identical, 0 conflicts."
+  }
+ ],
+ "claims": {
+  "done": {
+   "id": "done",
+   "text": "The orchestrator treats a delegated task as handed off until it has checked what actually landed, and reports only numbers it read first-hand.",
+   "confidence": "Moderate",
+   "vote": "1/1",
+   "sources": [
+    "features/front-door/crew-orchestrator/SKILL.md"
+   ],
+   "quotes": [
+    "\"handed off\" until you have checked what actually landed. Report only first-hand checked numbers"
+   ]
+  },
+  "gate": {
+   "id": "gate",
+   "text": "A separate seat re-reads or re-runs the decisive evidence and answers READY or NEEDS WORK, with blockers in order. The coordinator never overrules it.",
+   "confidence": "Moderate",
+   "vote": "1/1",
+   "sources": [
+    "features/front-door/crew-orchestrator/SKILL.md"
+   ],
+   "quotes": [
+    "never overrules the gate",
+    "READY or NEEDS WORK — then the blockers in order"
+   ]
+  },
+  "see": {
+   "id": "see",
+   "text": "A live board folds a run file into one card per agent: status, phase, task, and what each one said.",
+   "confidence": "High",
+   "vote": "3/3",
+   "sources": [
+    "features/live-debugger/board.html",
+    "features/live-debugger/board_server.py",
+    "features/front-door/crew-orchestrator/SKILL.md"
+   ],
+   "quotes": [
+    "setField(\"lastLine\", fieldOr(entry, \"say\"))",
+    "el(\"span\", \"status-chip\")",
+    "folds the file for GET /state",
+    "| `phase` |"
+   ]
+  },
+  "gatebox": {
+   "id": "gatebox",
+   "text": "The gate did not coordinate or build the work it judges. It starts at NEEDS WORK. Evidence moves it to READY, not confidence or effort.",
+   "confidence": "Moderate",
+   "vote": "1/1",
+   "sources": [
+    "features/front-door/crew-orchestrator/SKILL.md"
+   ],
+   "quotes": [
+    "did not coordinate or build the work it judges",
+    "evidence is what moves it to READY, not confidence, effort"
+   ]
+  },
+  "stop": {
+   "id": "stop",
+   "text": "Phases from the Crew Orchestrator skill. After three failed attempts on one task it stops and escalates.",
+   "confidence": "Moderate",
+   "vote": "1/1",
+   "sources": [
+    "features/front-door/crew-orchestrator/SKILL.md"
+   ],
+   "quotes": [
+    "after three failed attempts on the same task, stop and escalate"
+   ]
+  },
+  "boot": {
+   "id": "boot",
+   "text": "The bootstrap fetches nothing and executes nothing. Pick how much of the kit to copy in.",
+   "confidence": "Moderate",
+   "vote": "2/2",
+   "sources": [
+    "README.md",
+    "features/paperclip-bridge/bootstrap.py"
+   ],
+   "quotes": [
+    "fetches nothing and executes nothing",
+    "fetches nothing"
+   ]
+  },
+  "license": {
+   "id": "license",
+   "text": "The Apache License 2.0 covers only the repo's original material. Third-party entries keep their own licenses, recorded in the manifest.",
+   "confidence": "Moderate",
+   "vote": "2/2",
+   "sources": [
+    "NOTICE",
+    "README.md"
+   ],
+   "quotes": [
+    "applies ONLY to our original material",
+    "remain under their own licenses",
+    "Apache"
+   ]
+  },
+  "l_install": {
+   "id": "l_install",
+   "text": "The install commands above and the live board server (page, state and event stream), on Linux.",
+   "confidence": "High",
+   "vote": "3/3",
+   "sources": [
+    "features/site/content/home-outputs/default.log",
+    "features/site/content/home-outputs/board.log",
+    "features/site/content/home-outputs/run.json"
+   ],
+   "quotes": [
+    "Setup complete: 151 files copied",
+    "GET /stream -> 200",
+    "\"os\": \"Linux\""
+   ]
+  },
+  "l_plugin": {
+   "id": "l_plugin",
+   "text": "The Claude Code plugin: /crew, /nudge, sending a nudge and /crew-talk, with two subagents, on Linux.",
+   "confidence": "Moderate",
+   "vote": "1/1",
+   "sources": [
+    "features/site/content/home-crew-capture.txt"
+   ],
+   "quotes": [
+    "Linux terminal",
+    "you → 🦊 Fox, nudge",
+    "🦊 Fox · completed",
+    "🐙 Octopus · completed"
+   ]
+  },
+  "l_guide": {
+   "id": "l_guide",
+   "text": "Not re-run for this page: the Claude web upload and the prompt-only path.",
+   "confidence": "Moderate",
+   "vote": "2/2",
+   "sources": [
+    "features/front-door/install/claude-web.md",
+    "features/front-door/install/prompt-only.md"
+   ],
+   "quotes": [
+    "Claude web cannot be installed into directly from a script",
+    "Prompt-only still means paste-in text"
+   ]
+  },
+  "l_untested": {
+   "id": "l_untested",
+   "text": "Windows and macOS were not run for this page. The plugin's Nudge and Talk buttons were not clicked in this run.",
+   "confidence": "Moderate",
+   "vote": "2/2",
+   "sources": [
+    "features/site/content/home-outputs/run.json",
+    "features/site/content/home-crew-capture.txt"
+   ],
+   "quotes": [
+    "\"os\": \"Linux\"",
+    "Linux terminal"
+   ]
+  },
+  "l_grok": {
+   "id": "l_grok",
+   "text": "Marked in the repo itself: Grok web click path and plan gating are unverified; Grok Build is attributed, not tested.",
+   "confidence": "Moderate",
+   "vote": "2/2",
+   "sources": [
+    "README.md",
+    "features/site/faq/index.html"
+   ],
+   "quotes": [
+    "click-path and plan gating are **unverified**",
+    "compatibility is **attributed, not tested**",
+    "the click path and plan gating are <strong>unverified</strong>"
+   ]
+  }
+ },
+ "counts": {
+  "total": 142,
+  "distribution": {
+   "link-only": 20,
+   "include": 120,
+   "n/a — described in the kit doc only": 2
+  }
+ },
+ "run": {
+  "os": "Linux",
+  "python": "3.13.18",
+  "commit": "bef731e",
+  "date": "2027-01-01 UTC"
+ },
+ "repo": "https://github.com/veeresh-bikkaneti/agent-call-sheet",
+ "ui": {
+  "title": "Agent Call Sheet: a crew for your AI agents, with an independent check",
+  "meta": "a coordinator, specialist seats, and an independent reality checker who gates the work — organised so you can copy in the parts you want, on the platform you already use.",
+  "skip": "Skip to the main content",
+  "brand": "Agent Call Sheet",
+  "nav": [
+   [
+    "#main",
+    "Home"
+   ],
+   [
+    "#help",
+    "How it helps"
+   ],
+   [
+    "#crew",
+    "A crew"
+   ],
+   [
+    "#talk",
+    "The crew talks"
+   ],
+   [
+    "#install",
+    "Install"
+   ],
+   [
+    "#board",
+    "Live board"
+   ],
+   [
+    "#limits",
+    "Limits"
+   ]
+  ],
+  "eyebrow": "FOR AI AGENTS · OPEN SOURCE · APACHE-2.0 FOR ORIGINAL MATERIAL",
+  "cta_install": "Install the crew",
+  "cta_crew": "See how a crew runs",
+  "help_h": "If you hand work to AI agents, this is how you know it is actually done.",
+  "helps": [
+   [
+    "DONE MEANS VERIFIED",
+    "Handed off is not finished",
+    "done"
+   ],
+   [
+    "INDEPENDENT GATE",
+    "Someone else checks the work",
+    "gate"
+   ],
+   [
+    "SEE THE RUN",
+    "Watch the crew work",
+    "see"
+   ]
+  ],
+  "crew_h": "Read the call sheet: who is called, for what.",
+  "call_sheet": "CALL SHEET",
+  "template": "template: review-crew",
+  "talk_h": "Watch the crew talk to each other.",
+  "talk_p": "Agents hand work off, claim tasks, back off and get reviewed. The first panel shows the messages from the sample run bundled in the repo, word for word. That run is fictional. The second shows real text from the Claude Code plugin, captured while building this page.",
+  "sample_label": "SAMPLE RUN · FICTIONAL",
+  "replay": "Replay",
+  "cc_label": "CREW TALKS IN CLAUDE CODE",
+  "cc_note": "Plugin call-sheet-live 0.6.1 · Claude Code 2.1.358, Linux · 1 January 2027 (UTC). Animal names are the plugin's names for subagents. The local folder path is replaced.",
+  "cc_blocks": [
+   [
+    "/crew-talk",
+    "talk"
+   ],
+   [
+    "/crew",
+    "list"
+   ],
+   [
+    "/nudge octopus also say hello",
+    "nudge"
+   ]
+  ],
+  "cc_link": [
+   "./crew/",
+   "Set up the plugin"
+  ],
+  "install_h": "One command, standard library only.",
+  "copy": "Copy",
+  "copied": "Copied",
+  "output_of": "Last lines of the real output",
+  "run_tag": "Linux · Python 3.13.18 · commit bef731e · 2027-01-01 UTC",
+  "board_h": "See who is doing what, and who has gone quiet.",
+  "board_p": "The live board folds a run file into one card per agent. Below, the sample run bundled with the repo. Step through it line by line.",
+  "start": "Start the run",
+  "next": "Next line",
+  "end": "End of run",
+  "reset": "Reset",
+  "line": "line",
+  "of": "of",
+  "not_reported": "not reported",
+  "board_note": "Every card is taken word for word from features/live-debugger/sample-run.jsonl. In the build run the board server served its page, state and event stream.",
+  "limits_h": "What is verified, and what is not.",
+  "limits_p": "The repo keeps verified, attributed and unverified claims apart. So does this page.",
+  "limits": [
+   [
+    "ran",
+    "RAN HERE",
+    "l_install"
+   ],
+   [
+    "ran",
+    "RAN HERE",
+    "l_plugin"
+   ],
+   [
+    "guide",
+    "PER GUIDE",
+    "l_guide"
+   ],
+   [
+    "open",
+    "NOT TESTED",
+    "l_untested"
+   ],
+   [
+    "open",
+    "UNVERIFIED",
+    "l_grok"
+   ]
+  ],
+  "footer_links": [
+   [
+    "./install/",
+    "Install guide"
+   ],
+   [
+    "./architecture/",
+    "Architecture"
+   ],
+   [
+    "./packs/",
+    "Packs"
+   ],
+   [
+    "./faq/",
+    "FAQ and limits"
+   ],
+   [
+    "./crew/",
+    "Subagents plugin"
+   ],
+   [
+    "./game/",
+    "Desert quest guide"
+   ],
+   [
+    "https://github.com/veeresh-bikkaneti/agent-call-sheet",
+    "GitHub"
+   ],
+   [
+    "https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/LICENSE",
+    "License"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,26 @@
+Target: claude-code
+Destination: <dest>
+Plan: front door (2 files) + 17 included entries from packs: rigor
+front-door: installed (2 copied, 0 already identical)
+agents orchestrator: frontmatter injected into local-agents-orchestrator/SKILL.md (name + description only; the repository copy is unmodified — see receipt)
+agents orchestrator: installed (5 copied, 0 already identical)
+archify: frontmatter injected into local-archify/SKILL.md (name + description only; the repository copy is unmodified — see receipt)
+archify: installed (107 copied, 0 already identical)
+benchmark-checklist: installed (1 copied, 0 already identical)
+blast-radius: installed (1 copied, 0 already identical)
+correct: installed (1 copied, 0 already identical)
+create-verification-skill: installed (4 copied, 0 already identical)
+graphify: installed (10 copied, 0 already identical)
+karpathy-guidelines: installed (1 copied, 0 already identical)
+maintain-verification-skill: installed (1 copied, 0 already identical)
+ponytail: installed (2 copied, 0 already identical)
+ponytail-audit: installed (2 copied, 0 already identical)
+ponytail-debt: installed (2 copied, 0 already identical)
+ponytail-gain: installed (2 copied, 0 already identical)
+ponytail-help: installed (2 copied, 0 already identical)
+ponytail-review: installed (2 copied, 0 already identical)
+show-me-your-work: installed (3 copied, 0 already identical)
+production_path_verification: frontmatter injected into production_path_verification/SKILL.md (name + description only; the repository copy is unmodified — see receipt)
+production_path_verification: installed (3 copied, 0 already identical)
+Receipt: <dest>/INSTALL-RECEIPT.json
+Setup complete: 151 files copied, 0 already identical, 0 conflicts.

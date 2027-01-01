@@ -98,6 +98,35 @@ try {
             check(`${label}: a Copy button for every command`, info.codeBlocks > 0 && info.copyButtons === info.codeBlocks, { code: info.codeBlocks, buttons: info.copyButtons });
           }
         }
+        if (pageName === '') {
+          // Keyboard: Tab reaches every visible link, button and capture, each with a visible focus outline.
+          const total = await page.evaluate(() => [...document.querySelectorAll('a[href], button, [tabindex="0"]')]
+            .filter((el) => el.offsetParent !== null || getComputedStyle(el).position === 'absolute').length);
+          const seen = new Set();
+          const unmarked = [];
+          for (let i = 0; i < total + 3; i++) {
+            await page.keyboard.press('Tab');
+            const f = await page.evaluate(() => {
+              const el = document.activeElement;
+              if (!el || el === document.body) return null;
+              const all = [...document.querySelectorAll('*')];
+              const c = getComputedStyle(el);
+              return { id: all.indexOf(el), outline: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, text: el.textContent.trim().slice(0, 30) };
+            });
+            if (f) { seen.add(f.id); if (!f.outline) unmarked.push(f.text); }
+          }
+          check(`${label}: Tab reaches every control`, seen.size >= total, { reached: seen.size, total });
+          check(`${label}: focus is always visible`, unmarked.length === 0, unmarked.slice(0, 5));
+          await page.evaluate(() => window.scrollTo(0, 0));
+          if (mode === 'reduced-motion') {
+            const m = await page.evaluate(() => ({
+              names: [...document.querySelectorAll('.a1, .a2, .a3')].map((el) => getComputedStyle(el).animationName),
+              hiddenBubbles: [...document.querySelectorAll('.bubble')].filter((el) => el.offsetParent === null).length,
+            }));
+            check(`${label}: load motion is a fade only`, m.names.length > 0 && m.names.every((n) => n === 'fade'), m.names);
+            check(`${label}: every chat message is shown`, m.hiddenBubbles === 0, m.hiddenBubbles);
+          }
+        }
         if (pageName === 'crew/') {
           // Every screen capture must be on show: scrolled to, it has text, a box and full opacity.
           const hidden = await page.evaluate(() => {

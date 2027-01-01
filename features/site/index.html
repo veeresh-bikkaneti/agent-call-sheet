@@ -3,81 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="A library of AI-agent skills and personas, a crew coordinator, an eval gate and a live board, with plain-words docs and an install guide.">
-<meta name="theme-color" content="#efdcbc">
-<title>The Agent Call Sheet: skills, crews and a referee for AI agents</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="description" content="a coordinator, specialist seats, and an independent reality checker who gates the work — organised so you can copy in the parts you want, on the platform you already use.">
+<meta name="theme-color" content="#0b1f24">
+<title>Agent Call Sheet: a crew for your AI agents, with an independent check</title>
 <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/site.css">
-<script src="./assets/site.js" defer></script>
+<link rel="stylesheet" href="./assets/home.css">
+<script src="./assets/home.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the main content</a>
-<header class="site-header">
-<div class="wrap">
-<a class="brand" href="./"><img src="./assets/icon.svg" alt="" width="32" height="32"><span>The Agent Call Sheet</span></a>
-<!-- PHASE B: link to game/ goes here -->
-<nav class="site-nav" aria-label="Main"><ul><li><a href="./" aria-current="page">Home</a></li><li><a href="./install/">Install</a></li><li><a href="./architecture/">Architecture</a></li><li><a href="./packs/">Packs</a></li><li><a href="./faq/">FAQ and limits</a></li><li><a href="./walkthrough/">Walkthrough</a></li><li><a href="./crew/">Subagents</a></li></ul></nav>
-</div>
-</header>
+<header class="top"><nav class="wrap" aria-label="Main"><a class="brand disp" href="./"><span class="dot" aria-hidden="true"></span>Agent Call Sheet</a><ul><li><a href="#main" aria-current="page">Home</a></li><li><a href="#help">How it helps</a></li><li><a href="#crew">A crew</a></li><li><a href="#talk">The crew talks</a></li><li><a href="#install">Install</a></li><li><a href="#board">Live board</a></li><li><a href="#limits">Limits</a></li></ul></nav></header>
 <main id="main">
-<div class="wrap">
-<section class="hero" aria-labelledby="top">
-<div>
-<p class="eyebrow">Every agent on the call. Every role cast. Every task on a card.</p>
-<h1 id="top">The Agent Call Sheet</h1>
-<p class="lede">A film crew runs on one sheet of paper that says who is on set, what they do, and what is shooting today. This project does the same for AI agents: a toolbox of skills and personas, a coordinator that runs them like a crew, and a referee who is not allowed to grade their own homework.</p>
-<div class="btn-row">
-<a class="btn" href="install/">Install it</a>
-<a class="btn ghost" href="architecture/">See how it fits together</a>
-<a class="btn ghost" href="packs/">Browse the packs</a>
-<a class="btn ghost" href="game/">Play the guide as a desert quest</a>
+<div class="hero">
+<div class="sun" aria-hidden="true"></div>
+<svg class="dunes" aria-hidden="true" viewBox="0 0 1440 220" preserveAspectRatio="none"><path d="M0 120 C200 60 380 150 620 110 S1040 40 1240 100 S1400 90 1440 80 L1440 220 L0 220Z" fill="#c7763a"/><path d="M0 150 C240 110 420 190 700 150 S1120 100 1440 150 L1440 220 L0 220Z" fill="#8a4524"/><path d="M0 192 C300 150 520 215 820 182 S1200 152 1440 186 L1440 220 L0 220Z" fill="#f4e6c8"/></svg>
+<div class="wrap hero-copy">
+<p class="eyebrow mono a1">FOR AI AGENTS · OPEN SOURCE · APACHE-2.0 FOR ORIGINAL MATERIAL</p>
+<h1 class="disp a1">Every agent on the call. Every role cast. Every task on a card.</h1>
+<p class="lede a2">A coordinator, specialist seats, and an independent reality checker who gates the work — organised so you can copy in the parts you want, on the platform you already use.</p>
+<p class="actions a3"><a class="pill gold" href="#install">Install the crew</a><a class="pill ghost" href="#crew">See how a crew runs</a></p>
 </div>
 </div>
-<div class="hero-art"><svg viewBox="0 0 480 320" role="img" aria-labelledby="hero-t hero-d" xmlns="http://www.w3.org/2000/svg">
-<title id="hero-t">An oasis at golden hour</title>
-<desc id="hero-d">A calm picture: a low sun over sand dunes, a small blue pool, and two palm trees. It is decoration only.</desc>
-<rect width="480" height="320" fill="#f6d9a0"/>
-<circle class="sun-glow" cx="360" cy="86" r="62" fill="#ffe3a0"/>
-<circle cx="360" cy="86" r="38" fill="#ffd27a"/>
-<path d="M0 190C70 140 130 140 200 176S330 200 480 150V320H0z" fill="#e2b07a"/>
-<path d="M0 235C90 195 170 205 250 232S400 250 480 215V320H0z" fill="#c98b58"/>
-<ellipse cx="210" cy="262" rx="82" ry="20" fill="#3c95a6"/>
-<ellipse cx="195" cy="257" rx="40" ry="7" fill="#79c2cf"/>
-<g class="palm-sway"><path d="M118 262C121 230 123 205 120 170" stroke="#7a5a38" stroke-width="7" fill="none" stroke-linecap="round"/>
-<path d="M120 170C96 160 82 164 70 182M120 170C140 156 158 160 170 178M120 170C108 148 90 142 72 146M120 170C132 146 150 140 168 146" stroke="#3f7a2c" stroke-width="7" fill="none" stroke-linecap="round"/></g>
-<g class="palm-sway"><path d="M300 266C298 240 296 222 300 196" stroke="#7a5a38" stroke-width="6" fill="none" stroke-linecap="round"/>
-<path d="M300 196C280 188 268 192 258 206M300 196C318 184 334 188 344 204M300 196C290 178 274 174 260 178M300 196C310 176 326 170 340 176" stroke="#3f7a2c" stroke-width="6" fill="none" stroke-linecap="round"/></g>
-</svg></div>
+<section id="help" class="wrap sec"><h2 class="disp big">If you hand work to AI agents, this is how you know it is actually done.</h2><ul class="cards"><li class="card c0"><p class="kicker mono">DONE MEANS VERIFIED</p><h3 class="disp">Handed off is not finished</h3><p>The orchestrator treats a delegated task as handed off until it has checked what actually landed, and reports only numbers it read first-hand.</p></li><li class="card c1"><p class="kicker mono">INDEPENDENT GATE</p><h3 class="disp">Someone else checks the work</h3><p>A separate seat re-reads or re-runs the decisive evidence and answers READY or NEEDS WORK, with blockers in order. The coordinator never overrules it.</p></li><li class="card c2"><p class="kicker mono">SEE THE RUN</p><h3 class="disp">Watch the crew work</h3><p>A live board folds a run file into one card per agent: status, phase, task, and what each one said.</p></li></ul></section>
+<section id="crew" class="wrap sec two">
+<div><h2 class="disp">Read the call sheet: who is called, for what.</h2><p class="soft">A crew for checking finished work before it is accepted: a coordinator scopes the review, specialists inspect the code, the evidence, and the security surface, and an independent checker gates the verdict.</p><p class="faint">Use when a change, a pull request, or a claim needs an independent check before we call it ready.</p>
+<ol class="phases"><li><span class="mono n">01</span><span>Confirm target</span></li><li><span class="mono n">02</span><span>Plan</span></li><li><span class="mono n">03</span><span>Build</span></li><li><span class="mono n">04</span><span>Test</span></li><li><span class="mono n">05</span><span>Independent gate</span></li><li><span class="mono n">06</span><span>Report exact state</span></li></ol><p class="faint">Phases from the Crew Orchestrator skill. After three failed attempts on one task it stops and escalates.</p></div>
+<div class="sheet"><p class="sheet-head mono"><span>CALL SHEET</span><span>template: review-crew</span></p>
+<ul class="seats"><li><span class="mono role">Coordinator</span><span class="mono">agents orchestrator</span></li><li><span class="mono role">Reviewer</span><span class="mono">engineering code reviewer</span></li><li><span class="mono role">Evidence</span><span class="mono">testing evidence collector</span></li><li><span class="mono role">Security</span><span class="mono">security ai generated code auditor</span></li><li><span class="mono role">Gate</span><span class="mono">testing reality checker</span></li></ul><p class="gatebox">The gate did not coordinate or build the work it judges. It starts at NEEDS WORK. Evidence moves it to READY, not confidence or effort.</p></div>
 </section>
-
-<h2 id="what">What the Agent Call Sheet is, in plain words</h2>
-<p>It is not one clever chatbot prompt. It is a kit you copy onto your own machine: a library of skills and personas (a code reviewer, a security auditor, a reality checker, SEO jobs, and so on), plus the house rules and the coordinator skill that make a handful of them work as one team. No account, nothing hosted by us runs your crew, and the one optional server it ships runs on your own computer.</p>
-<p>Oasis metaphors aside, the idea is simple: the person doing the work should not be the person who declares it finished. Your coordinator splits the job up, specialists do the pieces, and an independent checker starts from "NEEDS WORK" and only moves when there is evidence.</p>
-
-<h2 id="layers">The layers, short version</h2>
-<ol class="layers">
-<li><strong>Library.</strong> Skills and personas grouped into six packs, plus a manifest that records, for every entry, where it came from, what license evidence was found, and whether its files are included here or only linked. <a href="packs/">See the packs.</a></li>
-<li><strong>Front door.</strong> A starter prompt with the house rules, the Crew Orchestrator skill that turns your assistant into a crew coordinator, and one install guide per surface. If you install nothing else, install this. <a href="architecture/#orchestrator">See the orchestrator flow.</a></li>
-<li><strong>Bootstrap.</strong> One script, <code>features/paperclip-bridge/bootstrap.py</code>, Python standard library only. It copies files into place and nothing more: it fetches nothing and executes nothing. <a href="install/">Install steps.</a></li>
-</ol>
-<p>Around those layers sit three helpers. An <strong>eval gate</strong> checks the library's own claims. A <strong>live board</strong> lets you watch a crew work in a browser. A <strong>Paperclip bridge</strong> exports a crew as a team folder. All three are on the <a href="architecture/">architecture page</a>.</p>
-
-<h2 id="next">Where to go next</h2>
-<ul class="grid">
-<li class="card"><h3>I just want to try it</h3><p>Follow the numbered install guide. The quickest path is two commands and about a minute.</p><p><a class="btn" href="install/">Open the install guide</a></p></li>
-<li class="card"><h3>I want the map</h3><p>Six diagrams, each with a plain-text twin, covering the layers, crews, the orchestrator, the gate, the board and the bridge.</p><p><a class="btn ghost" href="architecture/">Open the architecture</a></p></li>
-<li class="card"><h3>I want to know what I can trust</h3><p>The honest limits, plus how we separate verified, attributed and unverified claims.</p><p><a class="btn ghost" href="faq/">Open FAQ and limits</a></p></li>
-</ul>
-<div class="callout"><p><strong>How honest are we being?</strong> Commands on the install page carry a small tag saying what was actually run, and where, when this site was built. If a step was never run, it says so right there. Think of it as a call sheet where every line shows who has actually confirmed they will show up.</p></div>
-
-</div>
+<section id="talk" class="wrap sec"><h2 class="disp">Watch the crew talk to each other.</h2><p class="soft narrow">Agents hand work off, claim tasks, back off and get reviewed. The first panel shows the messages from the sample run bundled in the repo, word for word. That run is fictional. The second shows real text from the Claude Code plugin, captured while building this page.</p>
+<div class="two talk">
+<div class="dark"><div class="bar"><h3 class="mono">SAMPLE RUN · FICTIONAL</h3><button type="button" class="pill ghost small js-only" id="replay">Replay</button></div><ol class="chat" id="chat"><li class="bubble s-done"><span class="ini" aria-hidden="true">O</span><div><p class="who"><b>Orchestrator</b> <span class="mono">BRIEF · done</span></p><p>Sample run — every name, task, and file here is fictional.</p></div></li><li class="bubble s-blocked"><span class="ini" aria-hidden="true">B</span><div><p class="who"><b>Builder</b> <span class="mono">BUILD · blocked</span></p><p>Blocked: the fictional icon set has not arrived.</p></div></li><li class="bubble s-waiting"><span class="ini" aria-hidden="true">C</span><div><p class="who"><b>Checker</b> <span class="mono">GATE · waiting</span></p><p>Review queued; checking the header as soon as the final build lands.</p></div></li><li class="bubble s-running"><span class="ini" aria-hidden="true">B</span><div><p class="who"><b>Builder</b> <span class="mono">BUILD · running</span></p><p>Icons landed in this fictional run; building the header now.</p></div></li><li class="bubble s-running"><span class="ini" aria-hidden="true">W</span><div><p class="who"><b>Writer</b> <span class="mono">BUILD · running</span></p><p>Jumping in on the header too — two of us on one task.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">W</span><div><p class="who"><b>Writer</b> <span class="mono">BUILD · done</span></p><p>Yielding — Builder already holds the header. My claim was a false start; the work itself is not done.</p></div></li><li class="bubble s-running"><span class="ini" aria-hidden="true">W</span><div><p class="who"><b>Writer</b> <span class="mono">REPORT · running</span></p><p>Back to the release note while Builder finishes.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">B</span><div><p class="who"><b>Builder</b> <span class="mono">BUILD · done</span></p><p>Header built and released — handing it to the Checker.</p></div></li><li class="bubble s-running"><span class="ini" aria-hidden="true">C</span><div><p class="who"><b>Checker</b> <span class="mono">BUILD · running</span></p><p>Taking the header for the accessibility fix pass — Builder hands it over.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">C</span><div><p class="who"><b>Checker</b> <span class="mono">BUILD · done</span></p><p>Fix pass complete — header released.</p></div></li><li class="bubble s-running"><span class="ini" aria-hidden="true">C</span><div><p class="who"><b>Checker</b> <span class="mono">GATE · running</span></p><p>Reviewing the fixed header.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">W</span><div><p class="who"><b>Writer</b> <span class="mono">REPORT · done</span></p><p>Release note drafted.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">C</span><div><p class="who"><b>Checker</b> <span class="mono">GATE · done</span></p><p>Reviewed: the header passes in this fictional run.</p></div></li><li class="bubble s-done"><span class="ini" aria-hidden="true">O</span><div><p class="who"><b>Orchestrator</b> <span class="mono">REPORT · done</span></p><p>Sample closed. Nothing here is real — load a run file to see your own crew.</p></div></li></ol></div>
+<div class="dark"><div class="bar"><h3 class="mono">CREW TALKS IN CLAUDE CODE</h3></div><p class="typed mono"><span>$</span> /crew-talk</p><pre class="mono screen" tabindex="0">[ Back ]
+Conversation, oldest first
+🎬 main → 🦊 Fox, brief
+   “Read README.md in this folder (&lt;demo folder&gt;), then
+use SendMessage to send &quot;README read&quot; to &quot;main&quot;, then run the Bash command `sleep 100` in
+the foreground, then repor…”
+🎬 main → 🐙 Octopus, brief
+   “Run the Bash command `sleep 150` in the foreground with timeout 200000, then say in
+one sentence what happened.”
+🦊 Fox → 🎬 main, message
+   “README read”
+🧑 you → 🦊 Fox, nudge
+   “also say hello”
+🦊 Fox → 🎬 main, report
+   “Hello. The first heading in README.md is &quot;The Agent Call Sheet,&quot; and I&#x27;ve already
+sent &quot;README read&quot; to main and finished the 100-second sleep.”
+🐙 Octopus → 🎬 main, report
+   “The `sleep 150` command ran in the foreground for its full 150 seconds and exited
+with no output and no error.”</pre><p class="typed mono"><span>$</span> /crew</p><pre class="mono screen" tabindex="0">🦊 Fox · running · in Bash 45s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🐙 Octopus · running · in Bash 47s, a nudge waits for it [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main</pre><p class="typed mono"><span>$</span> /nudge octopus also say hello</p><pre class="mono screen" tabindex="0">Nudge 🐙 Octopus “Wait for the build”?
+“also say hello”
+[ Send nudge ] [ Cancel ]</pre><p class="mono note">Plugin call-sheet-live 0.6.1 · Claude Code 2.1.358, Linux · 1 January 2027 (UTC). Animal names are the plugin&#x27;s names for subagents. The local folder path is replaced. <a href="./crew/">Set up the plugin</a></p></div>
+</div></section>
+<section id="install" class="wrap sec"><h2 class="disp">One command, standard library only.</h2><p class="soft narrow">The bootstrap fetches nothing and executes nothing. Pick how much of the kit to copy in.</p>
+<div class="dark installer"><div class="tabs js-only"><span class="ind" aria-hidden="true"></span><button type="button" class="tab" aria-pressed="true" data-tab="0">Preview</button><button type="button" class="tab" aria-pressed="false" data-tab="1">Install</button><button type="button" class="tab" aria-pressed="false" data-tab="2">Minimal</button><button type="button" class="tab" aria-pressed="false" data-tab="3">A named crew</button></div><div class="panel" data-panel="0"><h3 class="panel-h">Preview</h3><div class="cmdrow"><p class="mono cmd"><span>$</span> <code>python3 features/paperclip-bridge/bootstrap.py --list</code></p><button type="button" class="pill ghost small copy js-only" data-done="Copied" aria-live="polite">Copy</button></div>
+<p class="result">Prints the plan and writes nothing: each of the 17 entries it would copy.</p><p class="mono note">Last lines of the real output</p><pre class="mono screen" tabindex="0">  include: ponytail-help (rigor, 2 files)
+  include: ponytail-review (rigor, 2 files)
+  include: show-me-your-work (rigor, 3 files)
+  include: production_path_verification (rigor, 3 files)
+    frontmatter: SKILL.md gains an injected block at install (name + description only; the repository copy is not modified)</pre></div><div class="panel" data-panel="1"><h3 class="panel-h">Install</h3><div class="cmdrow"><p class="mono cmd"><span>$</span> <code>python3 features/paperclip-bridge/bootstrap.py</code></p><button type="button" class="pill ghost small copy js-only" data-done="Copied" aria-live="polite">Copy</button></div>
+<p class="result">Copies the front door plus the Rigor core set. 151 files copied, 0 conflicts.</p><p class="mono note">Last lines of the real output</p><pre class="mono screen" tabindex="0">show-me-your-work: installed (3 copied, 0 already identical)
+production_path_verification: frontmatter injected into production_path_verification/SKILL.md (name + description only; the repository copy is unmodified — see receipt)
+production_path_verification: installed (3 copied, 0 already identical)
+Receipt: &lt;dest&gt;/INSTALL-RECEIPT.json
+Setup complete: 151 files copied, 0 already identical, 0 conflicts.</pre></div><div class="panel" data-panel="2"><h3 class="panel-h">Minimal</h3><div class="cmdrow"><p class="mono cmd"><span>$</span> <code>python3 features/paperclip-bridge/bootstrap.py --minimal</code></p><button type="button" class="pill ghost small copy js-only" data-done="Copied" aria-live="polite">Copy</button></div>
+<p class="result">The lightest footprint: 2 files copied (the crew-orchestrator skill and the starter prompt).</p><p class="mono note">Last lines of the real output</p><pre class="mono screen" tabindex="0">Destination: &lt;dest&gt;
+Plan: front door (2 files) + 0 included entries from packs: 
+front-door: installed (2 copied, 0 already identical)
+Receipt: &lt;dest&gt;/INSTALL-RECEIPT.json
+Setup complete: 2 files copied, 0 already identical, 0 conflicts.</pre></div><div class="panel" data-panel="3"><h3 class="panel-h">A named crew</h3><div class="cmdrow"><p class="mono cmd"><span>$</span> <code>python3 features/paperclip-bridge/bootstrap.py --template review-crew</code></p><button type="button" class="pill ghost small copy js-only" data-done="Copied" aria-live="polite">Copy</button></div>
+<p class="result">Casts the review-crew template instead of the default set. 15 files copied.</p><p class="mono note">Last lines of the real output</p><pre class="mono screen" tabindex="0">testing evidence collector: installed (2 copied, 0 already identical)
+security ai generated code auditor: installed (2 copied, 0 already identical)
+testing reality checker: installed (2 copied, 0 already identical)
+Receipt: &lt;dest&gt;/INSTALL-RECEIPT.json
+Setup complete: 15 files copied, 0 already identical, 0 conflicts.</pre></div><p class="mono note">Linux · Python 3.13.18 · commit bef731e · 2027-01-01 UTC</p></div></section>
+<section id="board" class="boardsec"><div class="wrap"><h2 class="disp">See who is doing what, and who has gone quiet.</h2><p class="narrow muted">The live board folds a run file into one card per agent. Below, the sample run bundled with the repo. Step through it line by line.</p>
+<div class="controls js-only" id="controls" data-start="Start the run" data-next="Next line" data-end="End of run" data-line="line" data-of="of" data-not-reported="not reported"><button type="button" class="pill gold" id="step">Start the run</button><button type="button" class="pill ghost" id="reset">Reset</button><span class="mono note" id="lineNote" role="status"></span></div>
+<ol id="lines" hidden><li data-agent="Orchestrator" data-phase="BRIEF" data-status="done" data-say="Sample run — every name, task, and file here is fictional." data-task="Brief the sample crew: build a fictional widget header, check it, write it up" data-artifact="sample/brief.md"></li><li data-agent="Builder" data-phase="BUILD" data-status="blocked" data-say="Blocked: the fictional icon set has not arrived." data-task="Build the widget header" data-artifact="sample/header.html" data-waiting-on="Icon set from Design" data-blocked-by="Icon set"></li><li data-agent="Checker" data-phase="GATE" data-status="waiting" data-say="Review queued; checking the header as soon as the final build lands." data-task="Review the widget header build" data-artifact="sample/header-review.md" data-waiting-on="Final header build from Builder" data-blocked-by="Builder"></li><li data-agent="Builder" data-phase="BUILD" data-status="running" data-say="Icons landed in this fictional run; building the header now." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Writer" data-phase="BUILD" data-status="running" data-say="Jumping in on the header too — two of us on one task." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Writer" data-phase="BUILD" data-status="done" data-say="Yielding — Builder already holds the header. My claim was a false start; the work itself is not done." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Writer" data-phase="REPORT" data-status="running" data-say="Back to the release note while Builder finishes." data-task="Draft the release note for the widget header" data-artifact="sample/release-note.md"></li><li data-agent="Builder" data-phase="BUILD" data-status="done" data-say="Header built and released — handing it to the Checker." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Checker" data-phase="BUILD" data-status="running" data-say="Taking the header for the accessibility fix pass — Builder hands it over." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Checker" data-phase="BUILD" data-status="done" data-say="Fix pass complete — header released." data-task="Build the widget header" data-artifact="sample/header.html"></li><li data-agent="Checker" data-phase="GATE" data-status="running" data-say="Reviewing the fixed header." data-task="Review the widget header build" data-artifact="sample/header-review.md"></li><li data-agent="Writer" data-phase="REPORT" data-status="done" data-say="Release note drafted." data-task="Draft the release note for the widget header" data-artifact="sample/release-note.md"></li><li data-agent="Checker" data-phase="GATE" data-status="done" data-say="Reviewed: the header passes in this fictional run." data-task="Review the widget header build" data-artifact="sample/header-review.md"></li><li data-agent="Orchestrator" data-phase="REPORT" data-status="done" data-say="Sample closed. Nothing here is real — load a run file to see your own crew." data-task="Close the sample run: header built, fixed, reviewed, release note drafted" data-artifact="sample/release-note.md"></li></ol><ul class="agents"><li class="agent s-done" data-agent="Orchestrator"><p class="head"><b>Orchestrator</b><span class="mono badge">done</span></p><p class="mono phase">REPORT</p><p class="task">Close the sample run: header built, fixed, reviewed, release note drafted</p><p class="say">Sample closed. Nothing here is real — load a run file to see your own crew.</p><p class="mono extra">artifact: sample/release-note.md</p></li><li class="agent s-done" data-agent="Builder"><p class="head"><b>Builder</b><span class="mono badge">done</span></p><p class="mono phase">BUILD</p><p class="task">Build the widget header</p><p class="say">Header built and released — handing it to the Checker.</p><p class="mono extra">artifact: sample/header.html</p></li><li class="agent s-done" data-agent="Checker"><p class="head"><b>Checker</b><span class="mono badge">done</span></p><p class="mono phase">GATE</p><p class="task">Review the widget header build</p><p class="say">Reviewed: the header passes in this fictional run.</p><p class="mono extra">artifact: sample/header-review.md</p></li><li class="agent s-done" data-agent="Writer"><p class="head"><b>Writer</b><span class="mono badge">done</span></p><p class="mono phase">REPORT</p><p class="task">Draft the release note for the widget header</p><p class="say">Release note drafted.</p><p class="mono extra">artifact: sample/release-note.md</p></li></ul><p class="narrow note">Every card is taken word for word from features/live-debugger/sample-run.jsonl. In the build run the board server served its page, state and event stream.</p></div></section>
+<section id="limits" class="wrap sec"><h2 class="disp">What is verified, and what is not.</h2><p class="soft narrow">The repo keeps verified, attributed and unverified claims apart. So does this page.</p><ul class="limits"><li><span class="mono tag t-ran">RAN HERE</span><span>The install commands above and the live board server (page, state and event stream), on Linux.</span></li><li><span class="mono tag t-ran">RAN HERE</span><span>The Claude Code plugin: /crew, /nudge, sending a nudge and /crew-talk, with two subagents, on Linux.</span></li><li><span class="mono tag t-guide">PER GUIDE</span><span>Not re-run for this page: the Claude web upload and the prompt-only path.</span></li><li><span class="mono tag t-open">NOT TESTED</span><span>Windows and macOS were not run for this page. The plugin&#x27;s Nudge and Talk buttons were not clicked in this run.</span></li><li><span class="mono tag t-open">UNVERIFIED</span><span>Marked in the repo itself: Grok web click path and plan gating are unverified; Grok Build is attributed, not tested.</span></li></ul></section>
 </main>
-<footer class="site-footer">
-<div class="wrap">
-<p class="footer-links"><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet">The Agent Call Sheet on GitHub</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/LICENSE">Apache-2.0 for our original material</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/NOTICE">NOTICE (what the license covers)</a></p>
-<p>Third-party packs keep their own licenses. Nothing here relicenses anyone else's work.</p>
-</div>
-</footer>
+<footer class="wrap foot"><p>The Apache License 2.0 covers only the repo&#x27;s original material. Third-party entries keep their own licenses, recorded in the manifest.</p><p class="links"><a href="./install/">Install guide</a><a href="./architecture/">Architecture</a><a href="./packs/">Packs</a><a href="./faq/">FAQ and limits</a><a href="./crew/">Subagents plugin</a><a href="./game/">Desert quest guide</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet">GitHub</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/LICENSE">License</a></p><p class="mono">Linux · Python 3.13.18 · commit bef731e · 2027-01-01 UTC</p></footer>
 </body>
 </html>

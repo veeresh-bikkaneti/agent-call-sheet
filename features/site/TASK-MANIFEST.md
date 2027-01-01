@@ -45,3 +45,12 @@ Base: main @ 3122d25. Initial `git status --short`: clean.
 - **External actions (owner's prompt):** push branch `veer-c/focused-mccarthy-ap8zk8`, one PR, merge it, delete the branch, all only on READY. The merge deploys Pages.
 - **Risks:** deploy is automatic on merge; font files are binaries; plugin pane text is from one run on Linux.
 - **Status, 1 January 2027: BUDGET EXCEEDED, NOT READY.** T1 plan review did not pass (2 of 4 seats; the Chair approved). The page is not implemented in the repo. Waiting for the owner on a revised cap.
+
+## Home page rebuild: revision 2 (after plan review round 1)
+
+- **Budget:** the owner answered the request for 350k more tokens with "continue and complete". Revised cap: 950k.
+- **Round 1:** Chair APPROVE; seats A NO, B NO, C YES (conditions), D YES. 2 of 4, not passed.
+- **Changes:** (A) keyboard-reach, focus-visible and reduced-motion checks for the home page in `render-check.mjs`, now part of Done. (B) specific source patterns; each limits row has a sourced claim; the facts table quotes the matched text; `test_home.py` re-runs the installs and runs in `pages.yml`. (C) vote counts distinct files; `SOURCES.md` and the NOTICE paragraph added. (Chair) hero says "for AI agents"; the capture note says the folder path is replaced.
+- **Known limit:** a claim's wording against its quoted source is checked by the independent reviewer, not by a script.
+- **Round 2 (gate PASSED):** Chair APPROVE. Seat A YES, seat B NO, seat C YES (round 1, conditions met), seat D YES (round 1): 3 of 4. **Recorded dissent, seat B:** claim wording is not machine-checked against its source; the two weak patterns it named were then tightened.
+- **Also touched:** `.gitattributes` (fonts `-text`, so the recorded hashes hold on Windows).
