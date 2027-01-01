@@ -1,0 +1,13 @@
+Target: claude-code
+Destination: <dest>
+Crew: review-crew (origin: template)
+Plan: front door (2 files) + 5 included entries from packs: rigor, crew-personas
+front-door: installed (2 copied, 0 already identical)
+agents orchestrator: frontmatter injected into local-agents-orchestrator/SKILL.md (name + description only; the repository copy is unmodified — see receipt)
+agents orchestrator: installed (5 copied, 0 already identical)
+engineering code reviewer: installed (2 copied, 0 already identical)
+testing evidence collector: installed (2 copied, 0 already identical)
+security ai generated code auditor: installed (2 copied, 0 already identical)
+testing reality checker: installed (2 copied, 0 already identical)
+Receipt: <dest>/INSTALL-RECEIPT.json
+Setup complete: 15 files copied, 0 already identical, 0 conflicts.

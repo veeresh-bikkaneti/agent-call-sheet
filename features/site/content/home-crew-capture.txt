@@ -1,0 +1,55 @@
+call-sheet-live: pane text from one real session
+Date: 1 January 2027 (UTC). Claude Code 2.1.358, Linux terminal (tmux 200x60).
+Plugin: call-sheet-live 0.6.1, installed from this repo's marketplace. Model: Haiku.
+Copied from the screen with its line wraps. Edited: pane column only, blank and status-bar lines removed,
+and the scratch folder path replaced with <demo folder>.
+
+=== [crew] typed: /crew
+---
+🦊 Fox · running · in Bash 45s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🐙 Octopus · running · in Bash 47s, a nudge waits for it [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+---
+
+=== [nudge-preview] typed: /nudge octopus also say hello
+---
+Nudge 🐙 Octopus “Wait for the build”?
+“also say hello”
+[ Send nudge ] [ Cancel ]
+---
+
+=== [talk] typed: /crew-talk
+---
+[ Back ]
+Conversation, oldest first
+🎬 main → 🦊 Fox, brief
+   “Read README.md in this folder (<demo folder>), then
+use SendMessage to send "README read" to "main", then run the Bash command `sleep 100` in
+the foreground, then repor…”
+🎬 main → 🐙 Octopus, brief
+   “Run the Bash command `sleep 150` in the foreground with timeout 200000, then say in
+one sentence what happened.”
+🦊 Fox → 🎬 main, message
+   “README read”
+🧑 you → 🦊 Fox, nudge
+   “also say hello”
+🦊 Fox → 🎬 main, report
+   “Hello. The first heading in README.md is "The Agent Call Sheet," and I've already
+sent "README read" to main and finished the 100-second sleep.”
+🐙 Octopus → 🎬 main, report
+   “The `sleep 150` command ran in the foreground for its full 150 seconds and exited
+with no output and no error.”
+---
+
+=== [crew-end] typed: /crew
+---
+🦊 Fox · completed · last tool Bash · activity since nudge [ Talk 🦊 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🐙 Octopus · completed · last tool Bash [ Talk 🐙 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+---

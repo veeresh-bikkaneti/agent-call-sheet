@@ -26,3 +26,9 @@ No LICENSE file exists in the source repository, so this attribution is
 carried here, alongside the per-entry evidence in manifest.csv and
 MANIFEST.md, so the declared terms and the holder's name travel with the
 copies.
+
+Third-party fonts (added 2027-01-01): the home page ships latin subsets of
+Fraunces, Bricolage Grotesque and JetBrains Mono in
+`features/site/assets/fonts/`. They are licensed under the SIL Open Font
+License 1.1, not under the root LICENSE. Each license text, source and
+SHA-256 is recorded in that folder.

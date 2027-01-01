@@ -1,0 +1,6 @@
+Target: claude-code
+Destination: <dest>
+Plan: front door (2 files) + 0 included entries from packs: 
+front-door: installed (2 copied, 0 already identical)
+Receipt: <dest>/INSTALL-RECEIPT.json
+Setup complete: 2 files copied, 0 already identical, 0 conflicts.
