@@ -54,3 +54,4 @@ Base: main @ 3122d25. Initial `git status --short`: clean.
 - **Known limit:** a claim's wording against its quoted source is checked by the independent reviewer, not by a script.
 - **Round 2 (gate PASSED):** Chair APPROVE. Seat A YES, seat B NO, seat C YES (round 1, conditions met), seat D YES (round 1): 3 of 4. **Recorded dissent, seat B:** claim wording is not machine-checked against its source; the two weak patterns it named were then tightened.
 - **Also touched:** `.gitattributes` (fonts `-text`, so the recorded hashes hold on Windows).
+- **Reality Check 1 (independent, on efe7494): NEEDS WORK.** Chat autoplay hid messages and could not be paused; two easings were not the required curve; Python 3.11 syntax error. All three fixed in the next commit. Re-check NOT RUN.

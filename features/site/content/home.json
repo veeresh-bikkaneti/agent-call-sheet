@@ -448,6 +448,8 @@
   "talk_p": "Agents hand work off, claim tasks, back off and get reviewed. The first panel shows the messages from the sample run bundled in the repo, word for word. That run is fictional. The second shows real text from the Claude Code plugin, captured while building this page.",
   "sample_label": "SAMPLE RUN · FICTIONAL",
   "replay": "Replay",
+  "pause": "Pause",
+  "resume": "Resume",
   "cc_label": "CREW TALKS IN CLAUDE CODE",
   "cc_note": "Plugin call-sheet-live 0.6.1 · Claude Code 2.1.358, Linux · 1 January 2027 (UTC). Animal names are the plugin's names for subagents. The local folder path is replaced.",
   "cc_blocks": [

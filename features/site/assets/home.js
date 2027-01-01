@@ -32,32 +32,32 @@
     });
   }
 
+  // All messages are on the page. A replay starts only on request, can be paused, and keeps its space.
   function chat() {
-    var items = all('#chat > li'), timer;
-    // Five messages at a time, newest last, as a chat window would show them.
-    function render(count) {
+    var items = all('#chat > li'), button = document.getElementById('replay');
+    var labels = button.dataset, idle = button.textContent, count = items.length, timer = null;
+    function render() {
       items.forEach(function (li, i) {
-        var on = i < count && i >= count - 5;
-        if (on && li.hasAttribute('data-off')) { li.classList.add('pop'); }
+        var on = i < count;
+        if (on && li.hasAttribute('data-off') && !reduce.matches) { li.classList.add('pop'); }
         li.toggleAttribute('data-off', !on);
       });
     }
-    function play() {
-      clearInterval(timer);
-      if (reduce.matches) { items.forEach(function (li) { li.removeAttribute('data-off'); }); return; }
-      var count = 1;
-      render(0); render(count);
+    function stop(label) { clearInterval(timer); timer = null; button.textContent = label; }
+    function run() {
+      button.textContent = labels.pause;
       timer = setInterval(function () {
-        if (count >= items.length) { clearInterval(timer); return; }
-        render(++count);
+        count += 1;
+        render();
+        if (count >= items.length) { stop(idle); }
       }, 1700);
     }
-    document.getElementById('replay').addEventListener('click', play);
-    if (reduce.matches || !('IntersectionObserver' in window)) { return; }
-    var seen = new IntersectionObserver(function (entries) {
-      if (entries[0].isIntersecting) { seen.disconnect(); play(); }
-    }, { threshold: 0.15 });
-    seen.observe(document.getElementById('talk'));
+    button.addEventListener('click', function () {
+      if (timer) { stop(labels.resume); return; }
+      if (reduce.matches) { return; }
+      if (count >= items.length) { items.forEach(function (li) { li.classList.remove('pop'); }); count = 1; render(); }
+      run();
+    });
   }
 
   function board() {

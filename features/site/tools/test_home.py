@@ -132,6 +132,7 @@ class HomePage(unittest.TestCase):
         css = (SITE / "assets/home.css").read_text(encoding="utf-8")
         self.assertNotRegex(css, r"transition:\s*all|scale\(0\)")
         self.assertIn("prefers-reduced-motion", css)
+        self.assertNotRegex(css, r"\d+m?s ease[ ;,]")
         self.assertNotRegex(self.html, r"/unslop|/council|coming soon|(?i:walkthrough)")
 
 

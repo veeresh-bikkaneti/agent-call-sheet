@@ -191,7 +191,7 @@ def ui(d):
         "call_sheet": "CALL SHEET", "template": "template: " + d["crew"]["name"],
         "talk_h": "Watch the crew talk to each other.",
         "talk_p": "Agents hand work off, claim tasks, back off and get reviewed. The first panel shows the messages from the sample run bundled in the repo, word for word. That run is fictional. The second shows real text from the Claude Code plugin, captured while building this page.",
-        "sample_label": "SAMPLE RUN · FICTIONAL", "replay": "Replay",
+        "sample_label": "SAMPLE RUN · FICTIONAL", "replay": "Replay", "pause": "Pause", "resume": "Resume",
         "cc_label": "CREW TALKS IN CLAUDE CODE",
         "cc_note": "Plugin call-sheet-live %s · Claude Code %s, Linux · %s. Animal names are the plugin's names for subagents. The local folder path is replaced." % (p["version"], p["claude_code"], p["date"]),
         "cc_blocks": [["/crew-talk", "talk"], ["/crew", "list"], ["/nudge octopus also say hello", "nudge"]],
@@ -261,7 +261,7 @@ def talk(d, u):
     href, label = u["cc_link"]
     return f"""<section id="talk" class="wrap sec"><h2 class="disp">{e(u['talk_h'])}</h2><p class="soft narrow">{e(u['talk_p'])}</p>
 <div class="two talk">
-<div class="dark"><div class="bar"><h3 class="mono">{e(u['sample_label'])}</h3><button type="button" class="pill ghost small js-only" id="replay">{e(u['replay'])}</button></div><ol class="chat" id="chat">{bubbles}</ol></div>
+<div class="dark"><div class="bar"><h3 class="mono">{e(u['sample_label'])}</h3><button type="button" class="pill ghost small js-only" id="replay" data-pause="{e(u['pause'])}" data-resume="{e(u['resume'])}">{e(u['replay'])}</button></div><ol class="chat" id="chat">{bubbles}</ol></div>
 <div class="dark"><div class="bar"><h3 class="mono">{e(u['cc_label'])}</h3></div>{screens}<p class="mono note">{e(u['cc_note'])} <a href="{e(href)}">{e(label)}</a></p></div>
 </div></section>"""
 
@@ -299,7 +299,8 @@ def limits(d, u):
 # ---------------------------------------------------------------- shell layer
 
 def shell(d, u, body):
-    nav = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if i == 0 else ""}>{e(t)}</a></li>' for i, (h, t) in enumerate(u["nav"]))
+    current = ' aria-current="page"'
+    nav = "".join(f'<li><a href="{h}"{current if i == 0 else ""}>{e(t)}</a></li>' for i, (h, t) in enumerate(u["nav"]))
     foot = "".join(f'<a href="{e(h)}">{e(t)}</a>' for h, t in u["footer_links"])
     return f"""<!doctype html>
 <html lang="en">

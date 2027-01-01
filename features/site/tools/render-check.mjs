@@ -117,6 +117,19 @@ try {
           }
           check(`${label}: Tab reaches every control`, seen.size >= total, { reached: seen.size, total });
           check(`${label}: focus is always visible`, unmarked.length === 0, unmarked.slice(0, 5));
+          const hiddenChat = () => page.evaluate(() => [...document.querySelectorAll('.bubble')]
+            .filter((el) => el.offsetParent === null || getComputedStyle(el).visibility !== 'visible').length);
+          await page.evaluate(() => document.getElementById('talk').scrollIntoView());
+          await new Promise((res) => setTimeout(res, 500));
+          check(`${label}: every chat message is shown without being asked for`, (await hiddenChat()) === 0);
+          if (mode === 'normal') {
+            await page.click('#replay');
+            const during = await hiddenChat();
+            await page.click('#replay');
+            const paused = await hiddenChat();
+            await new Promise((res) => setTimeout(res, 2000));
+            check(`${label}: Replay can be paused`, during > 0 && (await hiddenChat()) === paused, { during, paused });
+          }
           await page.evaluate(() => window.scrollTo(0, 0));
           if (mode === 'reduced-motion') {
             const m = await page.evaluate(() => ({
