@@ -1,0 +1,47 @@
+/* Crew pane page (light only). Loaded after site.css. The base state shows everything; motion is opt-in. */
+body { background: radial-gradient(900px 500px at 85% -10%, #ffd27a88, transparent 70%), radial-gradient(700px 500px at -10% 100%, #3c95a655, transparent 70%), repeating-linear-gradient(135deg, #c99a6214 0 2px, transparent 2px 14px), var(--paper); background-attachment: fixed; }
+.crew { width: min(100% - 2rem, 70rem); }
+.crew h1 { font-weight: 200; font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.05; letter-spacing: -0.02em; }
+.crew h1 span { font-weight: 800; color: var(--terra-ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.chips a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border: 2px solid var(--edge); border-radius: 12px; background: #fff8ec; color: var(--ink); font-weight: 700; text-decoration: none; }
+.chips a:hover { background: var(--ink); color: var(--paper); }
+.crew section { margin-top: 2rem; scroll-margin-top: 1rem; }
+
+.stage { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; }
+.who { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 70px; }
+.who i { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--code-bg); box-shadow: 0 0 0 3px var(--sun), 0 0 26px #ffd27a88; font: normal 1.8rem/1 system-ui, sans-serif; }
+.who small { font: 700 0.75rem/1 ui-monospace, Consolas, monospace; }
+.wire { flex: 1; display: flex; justify-content: space-around; align-items: center; min-width: 0; height: 40px; background: linear-gradient(var(--edge), var(--edge)) center / 100% 2px no-repeat; }
+.pk { padding: 0.1rem 0.6rem; border-radius: 999px; font: 700 0.75rem/1.6 ui-monospace, Consolas, monospace; color: #fff; background: var(--teal); }
+.pk.report { background: var(--terra-ink); }
+
+.two { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+.panel { min-width: 0; background: var(--paper-2); border: 2px solid var(--edge); border-radius: var(--radius); padding: 0 1.2rem 0.4rem; }
+.crew .steps > li { margin-bottom: 1.25rem; }
+.crew .steps h3 { font-size: 1.02rem; margin-bottom: 0.4rem; }
+.crew pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.does { background: #fffdf7; border-radius: 18px; padding: 0.5rem clamp(0.8rem, 3vw, 1.75rem) 1rem; }
+.does article { padding-block: 1.25rem; border-top: 1px solid #ead9b8; scroll-margin-top: 1rem; }
+.does h3 { margin-top: 0; font-size: 1.4rem; color: var(--ink); }
+.cap { margin: 0 0 1.25rem; }
+.screen { background: #16202a; color: #eef2f5; border-radius: 12px; font: 0.82rem/1.7 ui-monospace, "Cascadia Code", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cap figcaption { font-size: 0.85rem; color: var(--ink-soft); margin-top: 0.35rem; }
+.typed { display: block; font-family: ui-monospace, Consolas, monospace; color: var(--ink); overflow-wrap: anywhere; }
+
+.codex { border: 3px dashed var(--teal); border-radius: var(--radius); background: #e4eef0; padding: 0 clamp(0.8rem, 3vw, 1.75rem) 0.5rem; }
+
+/* Motion moves things; it never hides them. Each packet runs for under 5 seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .chips a { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms; }
+  .chips a:active { transform: scale(0.97); }
+  .pk { animation: out 2.2s cubic-bezier(0.77, 0, 0.175, 1) 2; }
+  .pk.report { animation-name: back; }
+  @keyframes out { 0% { transform: translateX(-3rem); } 70%, 100% { transform: translateX(0); } }
+  @keyframes back { 0% { transform: translateX(3rem); } 70%, 100% { transform: translateX(0); } }
+  @supports (animation-timeline: view()) {
+    .cap { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    @keyframes rise { from { transform: translateY(28px); } }
+  }
+}

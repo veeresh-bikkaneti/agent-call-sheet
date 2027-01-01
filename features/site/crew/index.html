@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="What the call-sheet-live crew pane shows for your subagents: set-up, every screen from one real session, and what was not demonstrated.">
+<meta name="theme-color" content="#efdcbc">
+<title>See your subagents work | The Agent Call Sheet</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/crew.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the main content</a>
+<header class="site-header">
+<div class="wrap">
+<a class="brand" href="../"><img src="../assets/icon.svg" alt="" width="32" height="32"><span>The Agent Call Sheet</span></a>
+<!-- PHASE B: link to game/ goes here -->
+<nav class="site-nav" aria-label="Main"><ul><li><a href="../">Home</a></li><li><a href="../install/">Install</a></li><li><a href="../architecture/">Architecture</a></li><li><a href="../packs/">Packs</a></li><li><a href="../faq/">FAQ and limits</a></li><li><a href="../walkthrough/">Walkthrough</a></li><li><a href="../crew/" aria-current="page">Subagents</a></li></ul></nav>
+</div>
+</header>
+<main id="main">
+<div class="wrap crew">
+<h1>See your <span>subagents</span> work</h1>
+<p class="lede">The <code>call-sheet-live</code> plugin adds a pane to Claude Code that shows what each subagent is doing, and lets you nudge one yourself.</p>
+<nav class="chips" aria-label="On this page"><a href="#setup">Set up</a><a href="#what">What it does</a><a href="#codex">Codex</a><a href="#others">Other assistants</a></nav>
+<div class="stage" aria-hidden="true"><span class="who"><i>🎬</i><small>main</small></span><span class="wire"><b class="pk brief">brief</b><b class="pk report">report</b></span><span class="who"><i>🦊</i><small>Fox</small></span><span class="who"><i>🐙</i><small>Octopus</small></span></div>
+
+<section id="setup" aria-labelledby="setup-h">
+<h2 id="setup-h">Set up Claude Code</h2>
+<p>Tested on Linux with Claude Code 2.1.358. Windows and macOS have not been tested.</p>
+<div class="two">
+<div class="panel">
+<h3>Command line</h3>
+<ol class="steps">
+<li><h3>Check Claude Code is installed</h3>
+<div class="codeblock"><pre><code>claude --version</code></pre></div><p>The plugin needs a version that runs hooks modules.</p></li>
+<li><h3>Add the source</h3>
+<div class="codeblock"><pre><code>claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet --sparse .claude-plugin mods</code></pre></div><p>Use the full repository name. “Repository not found” usually means it was cut short or mistyped.</p></li>
+<li><h3>Install</h3>
+<div class="codeblock"><pre><code>claude plugin install call-sheet-live@agent-call-sheet</code></pre></div></li>
+<li><h3>Confirm it is listed</h3>
+<div class="codeblock"><pre><code>claude plugin list</code></pre></div></li>
+<li><h3>Start Claude Code, give it work that uses subagents, then open the pane</h3>
+<div class="codeblock"><pre><code>/crew</code></pre></div></li>
+</ol>
+<p>Added the source earlier without <code>--sparse</code>? Run <code>claude plugin marketplace remove agent-call-sheet</code> first. Claude Code warns that the plugin may approve or rewrite tool calls; its hooks read names and text for the pane and pass every call through unchanged.</p>
+</div>
+<div class="panel">
+<h3>Desktop app <span class="tag warn">Untested</span></h3>
+<p>Nobody has tried the pane or the button clicks in the desktop app.</p>
+<ol class="steps">
+<li><h3>Add the source once, in a terminal</h3>
+<div class="codeblock"><pre><code>claude plugin marketplace add veeresh-bikkaneti/agent-call-sheet --sparse .claude-plugin mods</code></pre></div></li>
+<li><h3>Install once</h3>
+<div class="codeblock"><pre><code>claude plugin install call-sheet-live@agent-call-sheet</code></pre></div></li>
+<li><h3>Open a local session in the desktop app and type</h3>
+<div class="codeblock"><pre><code>/crew</code></pre></div></li>
+</ol>
+</div>
+</div>
+</section>
+
+<section id="what" class="does" aria-labelledby="what-h">
+<h2 id="what-h">What it does</h2>
+<p>Every screen below comes from one real Claude Code 2.1.358 session (Linux) on 1 January 2027 (UTC), with the plugin at commit <code>9404b18</code>. Button clicks were simulated mouse events. Cuts and the replaced folder path are marked “edited”. The full text is in <code>features/site/content/crew-capture.txt</code>.</p>
+<article id="status-line">
+<h3>A line above the prompt</h3>
+<p>It shows while subagents are active, and counts the ones waiting or quiet.</p>
+<figure class="cap"><pre class="screen">Call sheet · 2 active · /crew</pre>
+<figcaption><span>Line above the prompt: two agents running. Edited: one line of the screen.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">Call sheet · 1 active · 1 waiting · 1 quiet · /crew</pre>
+<figcaption><span>Line above the prompt: waiting and quiet. Edited: one line of the screen.</span></figcaption></figure>
+</article>
+<article id="crew">
+<h3>/crew: who is doing what</h3>
+<p>One row per subagent, in start order: state, last tool, task, type, parent and who it messaged.</p>
+<figure class="cap"><pre class="screen">🦊 Fox · running · last tool Bash [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · running · last tool Bash [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main</pre>
+<figcaption><span class="typed">Typed or done: /crew</span> <span>/crew while two agents run. Edited: pane column only.</span></figcaption></figure>
+</article>
+<article id="stuck">
+<h3>Long calls and quiet agents</h3>
+<p>A call that has run for 30 seconds or more is named. Quiet time shows after 2 minutes without activity.</p>
+<figure class="cap"><pre class="screen">🦊 Fox · running · in Bash 40s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · running · in Bash 36s, a nudge waits for it [ Nudge 🐙 ] [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main</pre>
+<figcaption><span>/crew: a call running 30 seconds or more. Edited: pane column only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">🦊 Fox · completed · last tool Bash [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · waiting · quiet 2m 40s · last tool Bash [ Nudge 🦉 ] [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main</pre>
+<figcaption><span>/crew: quiet after 2 minutes. Edited: pane column only.</span></figcaption></figure>
+</article>
+<article id="talk">
+<h3>/crew-talk: the whole conversation</h3>
+<p>Briefs, messages, nudges and reports in time order, each cut to about 200 characters.</p>
+<figure class="cap"><pre class="screen">[ Back ]
+Conversation, oldest first
+🎬 main → 🦊 Fox, brief
+   “Run the Bash command `sleep 160` with timeout 200000 (milliseconds), in the
+foreground. It must be your only command. When it finishes, report in one sentence what
+happened.”
+🎬 main → 🐙 Octopus, brief
+   “Do these steps in order. 1. Read the file README.md in the primary working directory
+&lt;demo folder&gt; (use the absolute path
+&lt;demo folder&gt;…”
+🐙 Octopus → 🎬 main, message
+   “README read”
+🧑 you → 🐙 Octopus, nudge
+   “also say hello”
+🎬 main → 🦉 Owl, brief
+   “Your only task: run the Bash command `sleep 400` with run_in_background set to true.
+Then wait for its completion notification without calling any other tool. Once that
+notification arrives, report i…”
+🦉 Owl → 🎬 main, report
+   “The `sleep 400` command is running in the background (task ID b852mfw6x). I'm waiting
+for its completion notification and won't call any other tools until it arrives.”
+🐙 Octopus → 🎬 main, report
+   “Hello. 1. I read
+`&lt;demo folder&gt;/README.md`. 2. I sent "README
+read" to "main". It was queued for the main conversation's next turn. 3. `sleep 100` ran
+in th…”
+🦊 Fox → 🎬 main, report
+   “The `sleep 160` command finished with no output and no error, so it ran to
+completion.”
+🧑 you → 🦊 Fox, nudge
+   “say hello”
+🦊 Fox → 🎬 main, report
+   “Hello! The `sleep 160` command I ran earlier finished with no output, and nothing
+else is pending on my side. What would you like to do next?”</pre>
+<figcaption><span class="typed">Typed or done: /crew-talk</span> <span>/crew-talk: the whole conversation. Edited: pane column only; folder path replaced; notice line above Back left out.</span></figcaption></figure>
+</article>
+<article id="thread">
+<h3>Talk: one agent’s thread</h3>
+<p>Press Talk on a row to read that agent’s thread with more of each text. Back returns to the list.</p>
+<figure class="cap"><pre class="screen">[ Back ]
+🐙 Octopus · running · in Bash 1m 18s, a nudge waits for it · nudge sent
+“Read the README”
+no report captured
+🎬 main → 🐙 Octopus, brief
+   “Do these steps in order. 1. Read the file README.md in the primary working directory
+&lt;demo folder&gt; (use the absolute path
+&lt;demo folder&gt;/README.md). 2. Use SendMessage
+to send the message "README read" to "main". 3. Run the Bash command `sleep 100` with
+timeout 150000 (milliseconds), in the foreground. 4. Report a one-sentence summary of the
+README's contents.”
+🐙 Octopus → 🎬 main, message
+   “README read”
+🧑 you → 🐙 Octopus, nudge
+   “also say hello”</pre>
+<figcaption><span class="typed">Typed or done: click: Talk 🐙</span> <span>One agent’s thread (Talk button). Edited: pane column only; folder path replaced; notice line above Back left out.</span></figcaption></figure>
+</article>
+<article id="draft">
+<h3>Nudge: you see it before it goes</h3>
+<p>Type the mascot’s name and your message, or press Nudge on its row. The button fills in a status check.</p>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: Nudge 🐙 Octopus “Read the README”?
+     “also say hello”
+     /nudge send or /nudge cancel</pre>
+<figcaption><span class="typed">Typed or done: /nudge octopus also say hello</span> <span>/nudge with a name: preview. Edited: the reply only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">Nudge 🐙 Octopus “Read the README”?
+“also say hello”
+[ Send nudge ] [ Cancel ]</pre>
+<figcaption><span>The same draft in the pane. Edited: top of the pane only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">Nudge 🦊 Fox “Wait for the build”?
+“Status check: say what you are doing and what is blocking you, then continue or finish
+with what you have.”
+[ Send nudge ] [ Cancel ]</pre>
+<figcaption><span class="typed">Typed or done: click: Nudge 🦊</span> <span>Nudge button: the draft. Edited: top of the pane only.</span></figcaption></figure>
+</article>
+<article id="send">
+<h3>Send it</h3>
+<p>The reply says when the agent will read it. A nudge to a finished agent warns you first, then resumes it.</p>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: Nudge sent. It is in Bash 1m 12s and reads this only when that call ends.</pre>
+<figcaption><span class="typed">Typed or done: /nudge send</span> <span>/nudge send. Edited: the reply only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: Nudge 🦊 Fox “Wait for the build”?
+     “say hello”
+     It has finished; sending resumes it.
+     /nudge send or /nudge cancel</pre>
+<figcaption><span class="typed">Typed or done: /nudge fox say hello</span> <span>Nudging a finished agent: the warning. Edited: the reply only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: Nudge sent. It is read at the agent's next step.</pre>
+<figcaption><span class="typed">Typed or done: /nudge send</span> <span>Sending it resumes the agent. Edited: the reply only.</span></figcaption></figure>
+</article>
+<article id="which">
+<h3>No name, more than one running</h3>
+<p>Nothing is prepared, and the reply says what to type.</p>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: More than one agent is running. Nothing was prepared. Use /nudge fox &lt;message&gt; or /nudge octopus
+     &lt;message&gt;.</pre>
+<figcaption><span class="typed">Typed or done: /nudge also say hello</span> <span>/nudge with two running and no name. Edited: the reply only.</span></figcaption></figure>
+</article>
+<article id="cancel">
+<h3>Change your mind</h3>
+<p>Cancel drops the draft.</p>
+<figure class="cap"><pre class="screen">  ⎿  call-sheet-live: Cancelled. Nothing was sent.</pre>
+<figcaption><span class="typed">Typed or done: /nudge cancel</span> <span>/nudge cancel. Edited: the reply only.</span></figcaption></figure>
+</article>
+<article id="after">
+<h3>After a nudge</h3>
+<p>“Activity since nudge” means the agent did something afterwards, not that it did what you asked. Finished agents stay listed.</p>
+<figure class="cap"><pre class="screen">🦊 Fox · running · in Bash 1m 56s, a nudge waits for it [ Nudge 🦊 ] [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · waiting · last tool Bash [ Nudge 🦉 ] [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main</pre>
+<figcaption><span>After the nudge: waiting, completed, activity since nudge. Edited: pane column only.</span></figcaption></figure>
+</article>
+<article id="undelivered">
+<h3>A message that did not arrive</h3>
+<p>The pane says who sent it and to whom.</p>
+<figure class="cap"><pre class="screen">Not delivered: 🎬 main to “nobody”</pre>
+<figcaption><span class="typed">Typed or done: asked the main conversation to SendMessage an agent named nobody</span> <span>A message that did not arrive. Edited: one line of the pane.</span></figcaption></figure>
+</article>
+<article id="stopped">
+<h3>A stopped agent</h3>
+<p>It stays in the list, marked killed.</p>
+<figure class="cap"><pre class="screen">🦊 Fox · completed · last tool Bash · activity since nudge [ Talk 🦊 ]
+   “Wait for the build”
+   general-purpose · under 🎬 main
+🐙 Octopus · completed · last tool Bash · activity since nudge [ Talk 🐙 ]
+   “Read the README”
+   general-purpose · under 🎬 main · messaged 🎬 main
+🦉 Owl · killed · last tool Bash [ Talk 🦉 ]
+   “Start a long job”
+   general-purpose · under 🎬 main</pre>
+<figcaption><span class="typed">Typed or done: asked the main conversation to stop the long job</span> <span>A stopped agent stays listed. Edited: pane column only.</span></figcaption></figure>
+</article>
+<article id="log">
+<h3>The log holds no message text</h3>
+<p>The plugin’s log has ids, types, tool names, states and times. Briefs, reports and message text are not written to it.</p>
+<figure class="cap"><pre class="screen">{"v":1,"ts":"2027-01-01T00:17:02.389Z","event":"tool","agent":"aae2fa37905963c5a","tool":"SendMessage"}
+{"v":1,"ts":"2027-01-01T00:17:02.436Z","event":"message","agent":"aae2fa37905963c5a","to":"main"}
+{"v":1,"ts":"2027-01-01T00:18:14.655Z","event":"nudge","agent":"aae2fa37905963c5a","status":"sent"}
+{"v":1,"ts":"2027-01-01T00:21:31.329Z","event":"nudge","agent":"ac8edc33f057e0997","status":"sent"}</pre>
+<figcaption><span>What the plugin’s log file holds. Edited: 4 of 18 lines of the session log.</span></figcaption></figure>
+</article>
+<article id="clear">
+<h3>/clear</h3>
+<p>The conversation and mascot names start again. The plugin is meant to start with an empty pane, but in this session the agent stopped just before <code>/clear</code> was still listed about a minute later.</p>
+<figure class="cap"><pre class="screen">[ Back ]
+Conversation, oldest first
+Nothing captured yet.</pre>
+<figcaption><span class="typed">Typed or done: /clear, then /crew-talk</span> <span>/clear: the conversation is emptied. Edited: pane column only.</span></figcaption></figure>
+<figure class="cap"><pre class="screen">🦊 Fox · killed [ Talk 🦊 ]
+   “Start a long job”
+   general-purpose · under 🎬 main</pre>
+<figcaption><span class="typed">Typed or done: /clear, then /crew (about a minute later)</span> <span>/clear: the stopped agent was still listed. Edited: pane column only.</span></figcaption></figure>
+</article>
+<article id="missing">
+<h3>Not demonstrated</h3>
+<ul>
+<li>The <code>ended</code> state, for an agent that vanishes while active.</li>
+<li>A <code>resumed</code> entry: resuming by nudge showed as the nudge only.</li>
+<li><code>/nudge</code> without a name when exactly one agent is running.</li>
+<li>Nested subagents, with a parent other than main.</li>
+<li>The 1500-character cut in one agent’s thread.</li>
+<li>That an agent’s private reasoning is not shown.</li>
+<li>The limits of 50 rows, 200 conversation entries and 40 animals.</li>
+<li>Teammate, workflow and remote agents, whose briefs and reports are not captured.</li>
+<li>A plugin reload dropping the text.</li>
+<li>What the nudged agent and the main conversation are told, and that a nudge is never retried.</li>
+</ul>
+</article>
+</section>
+
+<section id="codex" class="codex" aria-labelledby="codex-h">
+<h2 id="codex-h">Codex CLI: a board in your browser, not the plugin</h2>
+<p><strong>Nudges are not delivered to Codex.</strong> Tested only with Codex CLI 0.180.0 on Linux against a local mock model. Real OpenAI models, other versions and Windows with Codex are not tested. You need Python 3.</p>
+<ol class="steps">
+<li><h3>Get the project</h3>
+<div class="codeblock"><pre><code>git clone https://github.com/veeresh-bikkaneti/agent-call-sheet.git
+cd agent-call-sheet</code></pre></div></li>
+<li><h3>Print the hook settings</h3>
+<p>Windows PowerShell:</p>
+<div class="codeblock"><pre><code>python features\live-debugger\codex_recorder.py --print-config</code></pre></div>
+<p>Linux:</p>
+<div class="codeblock"><pre><code>python3 features/live-debugger/codex_recorder.py --print-config</code></pre></div><p>Paste the output into <code>%USERPROFILE%\.codex\hooks.json</code> (Linux: <code>~/.codex/hooks.json</code>; use <code>$CODEX_HOME</code> if you set it). If the file exists, add the three events to its <code>hooks</code> object.</p></li>
+<li><h3>Start Codex and trust the hooks</h3>
+<div class="codeblock"><pre><code>codex</code></pre></div><p>Until you trust them they do not run. <code>/hooks</code> opens the list.</p></li>
+<li><h3>Open the board</h3>
+<p>Windows PowerShell:</p>
+<div class="codeblock"><pre><code>python features\live-debugger\board_server.py --run-file "$HOME\.agent-call-sheet\run.jsonl"</code></pre></div>
+<p>Linux:</p>
+<div class="codeblock"><pre><code>python3 features/live-debugger/board_server.py --run-file ~/.agent-call-sheet/run.jsonl</code></pre></div><p>Open the <code>http://127.0.0.1:8765/</code> link it prints. Nothing there? Check <code>/hooks</code>, then <code>~/.agent-call-sheet/recorder.log</code>.</p></li>
+<li><h3>Ask Codex to use a subagent</h3>
+<p>Its lines appear on the open board.</p></li>
+</ol>
+<div class="callout warn"><p>Each subagent’s brief and last message are saved unmasked, including any secret in them. While the board server runs, anyone who can reach its port can read them unless you set <code>BOARD_AUTH=1</code> and <code>BOARD_AUTH_TOKEN</code>.</p></div>
+</section>
+
+<section id="others" aria-labelledby="others-h">
+<h2 id="others-h">Other assistants</h2>
+<p>Copilot, Antigravity, Mistral and Muse: not built. There are no set-up steps until one works for real.</p>
+</section>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<p class="footer-links"><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet">The Agent Call Sheet on GitHub</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/LICENSE">Apache-2.0 for our original material</a><a href="https://github.com/veeresh-bikkaneti/agent-call-sheet/blob/main/NOTICE">NOTICE (what the license covers)</a></p>
+<p>Third-party packs keep their own licenses. Nothing here relicenses anyone else's work.</p>
+</div>
+</footer>
+</body>
+</html>

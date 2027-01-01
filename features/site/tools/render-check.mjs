@@ -22,7 +22,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 }, []));
 const BASE = (args.url || 'http://127.0.0.1:8123/').replace(/\/?$/, '/');
 const OUT = args.out || 'render-out';
-const PAGES = ['', 'install/', 'architecture/', 'packs/', 'faq/', 'walkthrough/', 'game/'];
+const PAGES = ['', 'install/', 'architecture/', 'packs/', 'faq/', 'walkthrough/', 'game/', 'crew/'];
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800 },
   mobile: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -97,6 +97,22 @@ try {
           } else {
             check(`${label}: a Copy button for every command`, info.codeBlocks > 0 && info.copyButtons === info.codeBlocks, { code: info.codeBlocks, buttons: info.copyButtons });
           }
+        }
+        if (pageName === 'crew/') {
+          // Every screen capture must be on show: scrolled to, it has text, a box and full opacity.
+          const hidden = await page.evaluate(() => {
+            const screens = [...document.querySelectorAll('pre.screen')];
+            const bad = screens.filter((el) => {
+              el.scrollIntoView({ block: 'center' });
+              let opacity = 1;
+              for (let n = el; n; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);
+              const r = el.getBoundingClientRect();
+              return !(el.textContent.trim() && r.width > 0 && r.height > 0 && opacity > 0.99 && getComputedStyle(el).visibility === 'visible');
+            }).map((el) => el.textContent.slice(0, 30));
+            window.scrollTo(0, 0);
+            return { count: screens.length, bad };
+          });
+          check(`${label}: every capture is visible`, hidden.count === 21 && hidden.bad.length === 0, hidden);
         }
         if (pageName === 'game/' && mode === 'normal') {
           // Keyboard: Tab must reach the first building link on the map.
