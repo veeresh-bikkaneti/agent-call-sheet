@@ -26,3 +26,22 @@ Base: main @ 3122d25. Initial `git status --short`: clean.
   - Captured: `/crew` (state, quiet time, long call, last tool, task, type, parent, messaged, undelivered); start order; completed and killed agents stay listed; mascots, main, you; line above the prompt; `/crew-talk`; Talk thread and Back; about-200-character cut; Nudge button; `/nudge` with a name; reply when two run and no name; draft preview; send; cancel; nudge to a finished agent (warns, resumes); read only after a long call ends; activity since nudge; log holds no message text.
   - Not captured: `ended` state; 50-agent, 200-entry, 40-animal limits; `resumed` entry; 1500-character cut; `/nudge` with one agent and no name; nudge wording given to the agent and the main conversation; never retried; reload drops text; teammate, workflow and remote agents; private reasoning not shown; behaviour outside Claude Code 2.1.358 on Linux.
 - **Found:** a code comment (`hooks/register.mjs`) says `/clear` starts the pane empty; in this session a just-stopped agent was still listed about a minute after `/clear`. Reported, not fixed.
+
+# Task capsule: home page rebuild, 1 January 2027
+
+- **Requested outcome:** rebuild `features/site/index.html` so a first-time visitor learns in about 10 seconds what the repo is for. Show only what this run verified. Layout, copy and motion follow the owner-approved mockup (artifact 0f21d3bb, version 1798821280-a18a).
+- **Reading selected:** home page only; other pages unchanged. Nav is the mockup's in-page anchors; links to existing pages (not Walkthrough) go in the footer so they stay reachable.
+- **Risk tier:** T1, because third-party font files are added to the repo and deployed site (broader redistribution). Otherwise T2.
+- **Done:** `check_site.py`, `build_packs.py --check`, `build_home.py --check`, `test_home.py`, `render-check.mjs` and the CI test list pass; browser check at desktop and phone width; independent Reality Check READY.
+- **Files:** `index.html`, `assets/home.css`, `assets/home.js`, `assets/fonts/*` (woff2, OFL texts, SOURCES.md), `content/home.json`, `content/home-crew-capture.txt`, `content/home-outputs/*.log`, `tools/build_home.py`, `tools/test_home.py`, `NOTICE` (font attribution), `.github/workflows/pages.yml` (one drift-check line).
+- **Design:** `build_home.py` reads the repo and saved logs, writes `home.json`, and renders static HTML from it (data, component, shell functions). JavaScript only enhances (tabs, replay, board, copy); all content is readable without it. Rejected: client-side JSON fetch (blank without script); a framework (no need).
+- **Fonts:** Fraunces, Bricolage Grotesque, JetBrains Mono, latin subsets as served by Google Fonts, unmodified by us, each with its OFL 1.1 text, source URL and SHA-256 in `SOURCES.md`. Rejected: a Google Fonts `<link>` (fails `check_site.py`, outside the CSP); system fonts (owner bans them).
+- **Mascot panel:** included. This run installed the plugin (0.6.1) and `/crew`, `/nudge`, `/nudge send` and `/crew-talk` showed output. No mascots on sample-run agents.
+- **Owner / authority:** repository owner, by the build prompt pasted in this session. **Chair:** architect seat (delegate named by the owner: "the architect seat makes every decision").
+- **Ownership:** coordinator integrates; builder writes the files above; fact-finders, council seats, verifier and checker do not edit the repo.
+- **Verification:** each check PASS/FAIL/NOT RUN/UNVERIFIED with a log under the session scratchpad.
+- **Runtime instruction loading:** coordinator has AGENTS.md; subagents get constraints in briefs (loading UNVERIFIED).
+- **Budget:** cap 600k tokens including subagents (estimate 400k), stated under the owner's prompt ("state a token cap... stop and ask only if you would pass the cap"). This is above the AGENTS.md 15k default and there is no second owner to approve it: recorded as a deviation for the owner.
+- **External actions (owner's prompt):** push branch `veer-c/focused-mccarthy-ap8zk8`, one PR, merge it, delete the branch, all only on READY. The merge deploys Pages.
+- **Risks:** deploy is automatic on merge; font files are binaries; plugin pane text is from one run on Linux.
+- **Status, 1 January 2027: BUDGET EXCEEDED, NOT READY.** T1 plan review did not pass (2 of 4 seats; the Chair approved). The page is not implemented in the repo. Waiting for the owner on a revised cap.
