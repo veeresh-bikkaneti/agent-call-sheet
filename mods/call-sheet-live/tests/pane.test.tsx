@@ -119,7 +119,7 @@ test('a thread holds one agent only, and says when it has no report', async ($, 
 })
 
 // The engine's side of a session: a stored view, the log file, and agents that start and answer.
-function engine(on: any, writes: string[], agents = ['aaaaaaaa1']) {
+function engine(on: any, writes: string[], agents = ['aaaaaaaa1'], world?: { session: string, agents: any[] }) {
   let stored: any
   let version = 0
   on('state.get', () => ({ value: { value: stored, version } }))
@@ -129,14 +129,14 @@ function engine(on: any, writes: string[], agents = ['aaaaaaaa1']) {
     return { value: { isSet: true, version: ++version } }
   })
   on('clock.now', () => ({ value: 1000 }))
-  on('session.id', () => ({ value: 'test-session' }))
+  on('session.id', () => ({ value: world?.session ?? 'test-session' }))
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/data' } }))
   on('fs.exists', () => ({ value: false }))
   on('fs.write', (_: any, e: any) => {
     writes.push(String(e.content ?? e.data ?? JSON.stringify(e)))
     return { value: undefined }
   })
-  on('agent.list', () => ({ value: agents.map((id, i) => ({ id, type: 'Explore', description: 'Count', status: 'running', startTime: i, tokenCount: 1 })) }))
+  on('agent.list', () => ({ value: world?.agents ?? agents.map((id, i) => ({ id, type: 'Explore', description: 'Count', status: 'running', startTime: i, tokenCount: 1 })) }))
   on('agent.spawn', () => ({ model: 'haiku', agentId: 'aaaaaaaa1' }))
   on('agent.report', (_: any, e: any) => ({ text: e.text }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -275,4 +275,75 @@ test('/crew and a bare /nudge say so when the agent list cannot be read', async 
     const out: any = await $.command.run(slash(command))
     expect(out.text).toContain('could not be read')
   }
+})
+
+// A /clear while the engine still lists an agent that had stopped: the session id changes, the list does not.
+const listed = (id: string, status: string, startTime: number) => ({ id, type: 'Explore', description: id === 'aaaaaaaa1' ? 'stopped-one' : id, status, startTime, tokenCount: 1 })
+
+async function cleared($: any, on: any) {
+  const world = { session: 'before', agents: [listed('aaaaaaaa1', 'killed', 0), listed('running-one', 'running', 1)] }
+  const stored = engine(on, [], [], world)
+  on('session.send', () => ({ isDelivered: true }))
+  await $.command.run(slash('crew'))
+  world.session = 'after'
+  await $.command.run(slash('crew'))
+  const listing = async () => (await $.command.run(slash('nudge'))).text as string
+  return { world, stored, listing }
+}
+
+test('an agent that stopped before /clear is not listed again, a running one stays', async ($, on) => {
+  const { world, listing } = await cleared($, on)
+
+  expect(await listing()).not.toContain('stopped-one')
+  expect(await listing()).toContain('running-one')
+  world.agents = [listed('aaaaaaaa1', 'killed', 0), listed('running-one', 'completed', 1)]
+  expect(await listing()).toContain('running-one')
+  expect(await listing()).not.toContain('stopped-one')
+})
+
+test('sending a nudge after /clear does not bring the stopped agent back', async ($, on) => {
+  const { stored, listing } = await cleared($, on)
+
+  await $.command.run(slash('nudge', 'wrap up'))
+  await $.command.run(slash('nudge', 'send'))
+
+  expect(stored().notice).toContain('Nudge sent')
+  expect(await listing()).not.toContain('stopped-one')
+})
+
+test('an agent stopped before /clear is listed once it runs again', async ($, on) => {
+  const { world, listing } = await cleared($, on)
+
+  world.agents = [listed('aaaaaaaa1', 'running', 0)]
+  expect(await listing()).toContain('stopped-one')
+  world.agents = [listed('aaaaaaaa1', 'completed', 0)]
+  expect(await listing()).toContain('stopped-one')
+})
+
+test('an agent resumed and finished between two looks is listed', async ($, on) => {
+  const { world, listing } = await cleared($, on)
+
+  await $.agent.spawn({ prompt: 'again', resume: true } as any)
+  world.agents = [listed('aaaaaaaa1', 'completed', 0)]
+  expect(await listing()).toContain('stopped-one')
+})
+
+test('a /clear that lands between the two reads still hides the stopped agent', async ($, on) => {
+  let isCleared = false
+  let isArmed = false
+  // The first read after arming answers from before the /clear; every later one from after it.
+  const read = <T,>(before: T, after: T) => {
+    const value = isCleared ? after : before
+    if (isArmed) isCleared = true
+    return value
+  }
+  engine(on, [], [], {
+    get session() { return read('before', 'after') },
+    get agents() { return read([listed('aaaaaaaa1', 'running', 0)], [listed('aaaaaaaa1', 'killed', 0)]) },
+  })
+  await $.command.run(slash('crew'))
+  isArmed = true
+  await $.command.run(slash('crew'))
+
+  expect((await $.command.run(slash('nudge')) as any).text).not.toContain('stopped-one')
 })
