@@ -32,11 +32,19 @@ async function capture($, state, when, entry) {
   }
 }
 
+// The engine can still list an agent that had stopped before a /clear: leave it out until it runs again.
+function current(stale, agents) {
+  return agents.filter((a) => {
+    if (isActive(a)) stale.delete(a.id);
+    return !stale.has(a.id);
+  });
+}
+
 async function refresh($, state) {
+  // /clear starts a new session: its pane starts empty. Read before the list, so the list is never older.
+  const session = await $.session.id();
   const listed = await $.agent.list();
   const now = await $.clock.now();
-  // /clear starts a new session: its pane starts empty.
-  const session = await $.session.id();
   // On the first look there is nothing to drop, and hooks may already have recorded calls.
   const cleared = state.session !== undefined && state.session !== session;
   if (cleared) {
@@ -45,9 +53,10 @@ async function refresh($, state) {
     state.links.clear();
     state.failed.clear();
     state.calls.clear();
+    state.stale = new Set(listed.filter((a) => !isActive(a)).map((a) => a.id));
   }
   state.session = session;
-  const agents = remember(state.known, listed);
+  const agents = remember(state.known, current(state.stale, listed));
   for (const a of agents) {
     const s = state.seen.get(a.id) ?? { at: now };
     if (a.tokenCount !== s.tokens && s.tokens !== undefined) s.at = now;
@@ -131,7 +140,7 @@ async function send($, state) {
   if (!pending) return read($, view);
   let agent;
   try {
-    agent = remember(state.known, await $.agent.list()).find((a) => a.id === pending.id);
+    agent = remember(state.known, current(state.stale, await $.agent.list())).find((a) => a.id === pending.id);
   } catch {
     return settle($, "The agent list could not be read. Nothing was sent.", pending);
   }
@@ -174,7 +183,7 @@ async function send($, state) {
 }
 
 export const register = (on) => {
-  const state = { books: new Map(), calls: new Map(), failed: new Map(), known: new Map(), session: undefined, seen: new Map(), links: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
+  const state = { books: new Map(), calls: new Map(), failed: new Map(), known: new Map(), session: undefined, seen: new Map(), links: new Set(), stale: new Set(), log: [], id: undefined, dir: undefined, writing: Promise.resolve(), busy: false };
 
   on("session.start", async ($, e, next) => {
     await $.command.register({ name: "crew", description: "Show the subagent pane" });
@@ -215,6 +224,8 @@ export const register = (on) => {
     const result = await next(e);
     try {
       if (result?.agentId && !result.deny) {
+        // It may finish again before the next look.
+        if (e.resume) state.stale.delete(result.agentId);
         const text = talkText(e.prompt);
         if (!e.resume || text) {
           await capture($, state, when, { kind: e.resume ? "resumed" : "brief", from: e.parentAgentId ?? MAIN, to: result.agentId, text });
